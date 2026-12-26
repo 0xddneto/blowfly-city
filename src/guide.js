@@ -1,20 +1,20 @@
 // Tutorial inicial: uma trilha para quem tem BlowFly (cidade) e outra para quem só tem Grub (Toca).
-// Cada passo olha o que já foi feito (p) e paga r quando o jogador recebe. As contas rodam no servidor.
+// Cada passo olha o que já foi feito (p) e paga r quando termina. As contas rodam no servidor. O que a pessoa vê em cada passo está em passeio.js.
 const n = (k, v = 1) => S => [Math.min(v, S.st[k] || 0), v], any = (...k) => S => [Math.min(1, k.reduce((a, q) => a + (S.st[q] || 0), 0)), 1], free = () => [1, 1];
 export const KIT = { grub: 250, sucata: 100, rango: 60 }, KIT_TOCA = 150;
 export const BLOW = [
-  { id: 'kit', n: 'Esta cidade é sua', d: 'Ela nasceu do seu BlowFly e só você mexe aqui. $GRUBZ paga quase tudo. Comece com este kit.', p: free, r: KIT, b: 'Receber o kit' },
-  { id: 'coleta', n: 'Primeira coleta', d: 'Cada prédio produz um recurso. Toque nos balões em cima de 3 prédios.', p: n('collect', 3), r: { grub: 20, sucata: 60 } },
-  { id: 'cresce', n: 'Evoluir ou construir?', d: 'A Sede define o nível máximo dos outros prédios. Um prédio novo soma produção na hora. Escolha um agora e faça o outro depois.', p: any('upg', 'build'), r: { grub: 30, gosma: 40 } },
-  { id: 'larva', n: 'Dê trabalho a uma Larva', d: 'Toda cidade vem com 3 Larvas da casa. Escolha uma e toque num prédio com ★, o ofício certo dela.', p: n('posto'), r: { grub: 30, rango: 40 } },
-  { id: 'voo', n: 'Asas novas', d: 'Voe com o Chefão e vença a primeira missão da campanha: 6 ovos dourados.', p: n('camp'), r: { grub: 50, muta: 4 } },
-  { id: 'enfeite', n: 'Deixe com a sua cara', d: 'Coloque um cosmético no Urbanismo. Estilo aumenta a Toxicidade, que libera peças novas.', p: n('deco'), r: { grub: 60, i_jukebox: 1 } },
+  { id: 'kit', n: 'Esta cidade é sua', p: free, r: KIT },
+  { id: 'coleta', n: 'Primeira coleta', p: n('collect', 3), r: { grub: 20, sucata: 60 } },
+  { id: 'cresce', n: 'Evolua a Sede', p: n('upg'), r: { grub: 30, gosma: 40 } },
+  { id: 'larva', n: 'Dê trabalho a uma Larva', p: n('posto'), r: { grub: 30, rango: 40 } },
+  { id: 'voo', n: 'Asas novas', p: n('camp'), r: { grub: 50, muta: 4 } },
+  { id: 'enfeite', n: 'Deixe com a sua cara', p: n('deco'), r: { grub: 60, i_jukebox: 1 } },
 ];
 export const GRUB = [
-  { id: 'kit', n: 'Bem-vindo à Toca', d: 'Seu Grub não precisa de BlowFly para jogar. Esta casa e este saldo são da sua conta.', p: free, r: { grub: KIT_TOCA }, b: 'Receber o kit' },
-  { id: 'cresce', n: 'Treinar ou construir?', d: 'Treinar sobe o nível de um Grub. Construir melhora a Toca para todos eles.', p: any('treino', 'comodo'), r: { grub: 30 } },
-  { id: 'bico', n: 'Primeiro bico', d: 'Bico é o que enche a sua Toca de $GRUBZ. Mande um Grub e receba na volta. O primeiro é rapidinho.', p: n('bico'), r: { grub: 30 } },
-  { id: 'estagio', n: 'Estágio na cidade grande', d: 'Escolha uma cidade no mapa e mande um Grub trabalhar lá. Você ganha Selos, e o dono da cidade ganha recursos.', p: n('estagio'), r: { grub: 40, selo: 2 } },
+  { id: 'kit', n: 'Bem-vindo à Toca', p: free, r: { grub: KIT_TOCA } },
+  { id: 'cresce', n: 'Treine um Grub', p: any('treino', 'comodo'), r: { grub: 30 } },
+  { id: 'bico', n: 'Primeiro bico', p: n('bico'), r: { grub: 30 } },
+  { id: 'estagio', n: 'Estágio na cidade grande', p: n('estagio'), r: { grub: 40, selo: 2 } },
 ];
 // O que cada um faz no jogo, para a tela "Como jogar".
 export const CAN = {

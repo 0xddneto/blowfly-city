@@ -1,6 +1,6 @@
 // Telas do começo: cartão do tutorial, Toca, "Como jogar" e a escolha de jogador na demonstração.
 import { ENFEITES, FESTA_XP, festaCost, festaSelos, festaFalta, monuCost, etapa, ETAPA, TITULO, poe } from './lar.js';
-import { B, D, RES, upCost, skipCost } from './data.js';
+import { D } from './data.js';
 import { BLOW, GRUB, CAN, COMODO, CMAX, KIT, KIT_TOCA, trainCap, comodoCost, trainCost, bicoPay } from './guide.js';
 import { JOBS } from './traits.js';
 import { PACE } from './pace.js';
@@ -24,25 +24,10 @@ export function track(S, away, fim) {
   if (fim) return { k: fim, end: 1 }; const t = net.me?.toca, i = S.tut?.i; if (!away) return i < BLOW.length ? { k: 'blow', i, s: BLOW[i], st: BLOW[i].p(S), n: BLOW.length } : null;
   return t && (away.toca || !net.me.flies.length) && t.tut < GRUB.length ? { k: 'grub', i: t.tut, s: GRUB[t.tut], st: GRUB[t.tut].p(t), n: GRUB.length } : null;
 }
-// Botões do passo, conforme o que já está acontecendo na cidade ou na Toca.
-function todo(S, q, away) {
-  const b = (a, h, c = 'p') => `<button class="btn ${c}" data-a="${a}">${h}</button>`;
-  if (q.k === 'blow') switch (q.s.id) {
-    case 'coleta': return b('gshow', 'Mostrar um prédio');
-    case 'cresce': { const o = S.b.find(b => b.up); if (o) return `<p><b>${B[o.t].n} em obra:</b> ${time(left(o.up.end))}. Espere, ou acelere com $GRUBZ.</p>` + b('skip:' + o.id, `${ico('raio')}Concluir ${$g(skipCost(left(o.up.end), o.L))}`, 'o'); return b('gup', `Evoluir a Sede ${cost(upCost('sede', 1), S)}`) + b('open:construir', 'Construir um prédio', 'o'); }
-    case 'larva': return b('open:grubz', 'Escolher uma Larva'); case 'voo': return b('fly:c0', `${ico('mosca')}Voar agora`); case 'enfeite': return b('gdeco', 'Abrir o Urbanismo');
-  } else switch (q.s.id) {
-    case 'cresce': return b('open:toca', 'Abrir a Toca');
-    case 'bico': { const g = bicos()[0]; if (!g) return b('open:toca', 'Escolher um Grub'); return left(g.end) ? `<p><b>${esc(g.n)} volta em ${time(left(g.end))}.</b></p>` : b('back:' + g.id, `Receber ${$g(bicoPay(g.lv, net.me.toca.m.cozinha))}`); }
-    case 'estagio': return away?.f ? b('open:estagio', 'Enviar um Grub') : b('open:mapa', `${ico('mapa')}Escolher uma cidade`);
-  } return '';
-}
 const NEXT = { blow: ['Evolua a Sede para liberar níveis maiores', 'Siga a campanha: são 120 missões', 'Visite vizinhos no arquipélago e deixe presentes', 'Entre num enxame e lute no Cerco'], grub: ['Comece a história da Toca: são 18 episódios', 'Junte para os enfeites, a festa e o monumento da Toca', 'Deixe sempre um Grub em bico', 'Melhore a Academia e treine níveis maiores', 'Faça estágios para juntar Selos', 'Entre num enxame e lute no Cerco'] };
-export function card(S, away, fim, T, skip) {
-  const q = track(S, away, fim); if (!q) return ['', '']; const pic = `<span class="pic">${q.k === 'blow' ? T('grub', 7) : T('grub', nft()[0]?.no || 42)}</span>`;
-  if (q.end) return ['fim', `<div class="gt">${pic}<div><small>Tutorial completo</small><b>Agora é com você</b></div></div><ul>${NEXT[q.k].map(t => `<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn p" data-a="gfim">Continuar jogando</button><button class="btn" data-a="open:ajuda">Como jogar</button></div>`];
-  const [a, b] = q.st, ok = a >= b; return [ok ? 'ok' : q.s.id, `<div class="gt">${pic}<div><small>Tutorial: passo ${q.i + 1} de ${q.n}</small><b>${q.s.n}</b></div></div><p class="tx">${q.s.d}</p>${b > 1 ? `<div class="pg" role="progressbar" aria-valuenow="${a}" aria-valuemax="${b}"><i style="width:${a / b * 100}%"></i></div>` : ''}<p class="pz">Prêmio: ${prize(q.s.r)}</p><div class="row">${ok ? `<button class="btn p" data-a="gok">${q.s.b || 'Receber o prêmio'}</button>` : todo(S, q, away)}</div><button class="lk" data-a="gskip">${skip ? 'Toque de novo para pular e receber tudo' : 'Pular o tutorial'}</button>`];
-}
+// Cartão de despedida do tutorial. O resto do passeio está em passeio.js.
+export const fimCard = (k, T) => `<div class="gt"><span class="pic">${rosto(k, T)}</span><div><small>Tutorial completo</small><b>Agora é com você</b></div></div><ul>${NEXT[k].map(t => `<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn p" data-a="gfim">Jogar</button><button class="btn" data-a="open:ajuda">Como jogar</button></div>`;
+export const rosto = (k, T) => k === 'blow' ? T('grub', 7) : T('grub', nft()[0]?.no || 42);
 // O que comprar além dos cômodos (lar.js).
 function larBox(t, l, T) {
   const enf = t.enf || [], n = Object.keys(ENFEITES).length, mv = t.monu || 0, mp = monuCost(mv), e = etapa(mv), falta = Math.ceil(festaFalta(t, now()) / 1000), fp = festaCost(l.length), prox = ETAPA.find(x => x > mv), k = festaSelos(t);

@@ -7,13 +7,13 @@ import * as G from '../src/grid.js';
 import { flight } from '../src/campaign.js';
 import { PACE, setPace } from '../src/pace.js';
 const T0 = Date.UTC(2027, 0, 5), A = { acc: '0xa', flies: [7], grubz: [] }, V = { acc: '0xv', flies: [], grubz: [{ id: 1, no: 1 }, { id: 2, no: 2 }] };
-for (const pace of ['demo', 'final']) for (const way of ['evoluir', 'construir']) test(`BlowFly, ritmo ${pace}: a trilha inteira fecha pelo caminho ${way}`, () => {
+for (const pace of ['demo', 'final']) test(`BlowFly, ritmo ${pace}: a trilha inteira fecha, e só construir não basta`, () => {
   setPace(pace); try {
     const db = newDb(); let now = T0; const S = openCity(db, A, now, 7).S, go = (op, a = {}) => { const r = play(db, A, now, { fly: 7, ops: [[op, a]] }); if (r.err) throw new Rule(r.err); }, next = () => go('guia', { i: S.tut.i });
     assert.equal(S.res.grub, 0); next(); assert.equal(S.res.grub, KIT.grub); assert.throws(next, Rule); assert.throws(() => go('guia', { i: 0 }), Rule);
     for (const b of S.b.slice(0, 3)) go('collect', { id: b.id }); next(); assert.equal(BLOW[S.tut.i].id, 'cresce');
-    for (const c of [upCost('sede', 1), buildCost('burger', 1)]) for (const k in c) assert.ok(S.res[k] >= c[k], `falta ${k}`); // as duas escolhas cabem no bolso
-    if (way === 'evoluir') { go('up', { id: S.b[0].id }); assert.throws(next, Rule); now += PACE.obra[0] * 1000 + 10; } else { let p; for (let z = 10; z < 40 && !p; z++) for (let x = 10; x < 40 && !p; x++) if (!G.whyBuilding(S, 'burger', x, z)) p = { x, z }; go('build', { t: 'burger', ...p }); } next();
+    for (const c of [upCost('sede', 1), buildCost('burger', 1)]) for (const k in c) assert.ok(S.res[k] >= c[k], `falta ${k}`); // o kit cobre os dois
+    let p; for (let z = 10; z < 40 && !p; z++) for (let x = 10; x < 40 && !p; x++) if (!G.whyBuilding(S, 'burger', x, z)) p = { x, z }; go('build', { t: 'burger', ...p }); assert.throws(next, Rule); go('up', { id: S.b[0].id }); assert.throws(next, Rule); go('skip', { id: S.b[0].id }); next(); // o kit paga evoluir e acelerar
     act(db, A, now, 'post', { id: 'L7-0', place: 'predio', ref: '7:' + S.b[1].id }); next(); go('fly', { k: 'c0' }); now += (flight('c0').min + 5) * 1000; go('won', { stars: 2 }); next();
     let d; for (let z = 10; z < 40 && !d; z++) for (let x = 10; x < 40 && !d; x++) { const f = G.fitDeco(S, 'cogumelo', x, z, 0, 1); if (f.ok) d = { t: 'cogumelo', x, z, s: f.s }; } go('place', d); next(); assert.equal(S.tut.i, BLOW.length); assert.equal(S.res.i_jukebox, 1); assert.throws(() => go('guia', { i: BLOW.length }), Rule);
   } finally { setPace('demo'); }
@@ -31,4 +31,10 @@ test('Grub sem BlowFly: Toca, treino, cômodo, bico e estágio', () => {
 });
 test('o kit do Grub é um por NFT, mesmo trocando de carteira', () => {
   const db = newDb(), one = acc => ({ acc, flies: [], grubz: [{ id: 9, no: 9 }] }); act(db, one('0x1'), T0, 'guia', { i: 0 }); const r = act(db, one('0x2'), T0, 'guia', { i: 0, skip: 1 }); assert.equal(r.usado, 1); assert.equal(r.me.toca.grub, 0); assert.equal(r.me.selos, 0);
+});
+// O passeio aponta para a tela real. Cada etapa das regras precisa ter o que mostrar, e cada tela citada precisa existir.
+test('passeio: toda etapa tem batidas, e as telas citadas existem', async () => {
+  globalThis.matchMedia ||= () => ({ matches: false }); const { roteiro } = await import('../src/passeio.js'), { readFileSync, readdirSync } = await import('node:fs');
+  const src = readdirSync('src').filter(f => /^ui\d*\.js$/.test(f)).map(f => readFileSync('src/' + f, 'utf8')).join('\n'), P = roteiro({ S: { b: [], st: {} }, u: {} });
+  for (const [k, l] of [['blow', BLOW], ['grub', GRUB]]) { assert.deepEqual(Object.keys(P[k]), l.map(s => s.id)); for (const s of l) for (const b of P[k][s.id]) { assert.ok(b.n && (b.d || b.x)); assert.ok(b.b || b.ok, b.n + ': não tem como avançar'); assert.ok(b.b || b.alvo || b.toca, b.n + ': não aponta para nada'); if (b.tela) assert.match(src, new RegExp('\\n  ' + b.tela[0] + '\\('), b.tela[0]); } }
 });
