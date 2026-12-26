@@ -1,6 +1,6 @@
 // Função do site publicado: recebe um relato e guarda no banco Redis ligado ao projeto na Vercel. Sem banco, avisa, e o navegador guarda para reenviar.
 import { createHash } from 'node:crypto';
-import { limpa } from '../src/relato.js';
+import { limpa, rede, POR_PESSOA, POR_JANELA, CHEIO } from '../src/relato.js';
 const E = process.env, acha = f => { const k = Object.keys(E).find(k => f.test(k)); return k && E[k]; };
 const URL_ = () => acha(/(KV_REST_API|REDIS_REST)_URL$/), TOKEN = () => acha(/(KV_REST_API|REDIS_REST)_TOKEN$/);
 const diz = (c, o) => Response.json(o, { status: c, headers: { 'cache-control': 'no-store' } });
@@ -12,8 +12,9 @@ export async function POST(req) {
   if (!URL_() || !TOKEN()) return diz(503, { error: 'Banco ainda não ligado' });
   try {
     // O endereço vira um código que some em 10 min: serve só para barrar enxurrada.
-    const q = 'relato:freio:' + createHash('sha256').update((req.headers.get('x-forwarded-for') || '').split(',')[0].trim() + TOKEN()).digest('hex').slice(0, 24);
-    const [n] = await banco([['INCR', q], ['EXPIRE', q, '600', 'NX']]); if (n > 5) return diz(429, { error: 'Muitos relatos seguidos. Espere alguns minutos.' });
-    await banco([['LPUSH', 'relatos', JSON.stringify({ quando: new Date().toISOString(), ...b })], ['LTRIM', 'relatos', '0', '9999']]); return diz(200, { ok: 1 });
+    const q = 'relato:freio:' + createHash('sha256').update(rede((req.headers.get('x-forwarded-for') || '').split(',')[0]) + TOKEN()).digest('hex').slice(0, 24);
+    const [n, , g] = await banco([['INCR', q], ['EXPIRE', q, '600', 'NX'], ['LLEN', 'relatos']]); let cheio = n > POR_PESSOA || g >= CHEIO;
+    if (!cheio) { const [t] = await banco([['INCR', 'relato:janela'], ['EXPIRE', 'relato:janela', '600', 'NX']]); cheio = t > POR_JANELA; } if (cheio) return diz(429, { error: 'Muitos relatos seguidos. Espere alguns minutos.' });
+    await banco([['LPUSH', 'relatos', JSON.stringify({ quando: new Date().toISOString(), ...b })]]); return diz(200, { ok: 1 });
   } catch (e) { console.error('Relato:', e.message); return diz(502, { error: 'Algo falhou no servidor' }); }
 }

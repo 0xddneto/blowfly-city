@@ -7,7 +7,7 @@ import { createSiweMessage, parseSiweMessage, validateSiweMessage } from 'viem/s
 import { act, openCity, play, snapCity, world, visit, prune, tick, Rule } from '../src/realm.js';
 import { PACE } from '../src/pace.js';
 import { look } from '../src/traits.js';
-import { limpa } from '../src/relato.js';
+import { limpa, rede, POR_PESSOA, POR_JANELA, CHEIO } from '../src/relato.js';
 import { CHAIN, GRUBZ } from '../src/collections.js';
 // Frase que a carteira mostra no login, no idioma da tela.
 const HI = { pt: 'Entrar no BlowFly City. Esta assinatura não move NFTs nem gasta nada.', en: 'Sign in to BlowFly City. This signature does not move NFTs or spend anything.', es: 'Entrar a BlowFly City. Esta firma no mueve NFT ni gasta nada.' };
@@ -19,9 +19,9 @@ export function createApp({ store, chain, origins, extra = null, proxies = 0, wc
   let map = { at: 0, l: [] }; const boot = Date.now();
   const nonces = new Map(), hits = new Map(), freio = new Map(), allowed = new Set(origins), hosts = new Set(origins.map(o => new URL(o).host)), { db, q } = store;
   const S = { add: q.prepare('INSERT INTO session VALUES(?,?,?)'), get: q.prepare('SELECT acc FROM session WHERE token=? AND exp>?'), del: q.prepare('DELETE FROM session WHERE token=?'), old: q.prepare('DELETE FROM session WHERE exp<?') };
-  const rel = { add: q.prepare('INSERT INTO relato(ts,body) VALUES(?,?)'), corta: q.prepare('DELETE FROM relato WHERE id<=(SELECT max(id) FROM relato)-10000') };
+  const rel = { add: q.prepare('INSERT INTO relato(ts,body) VALUES(?,?)'), conta: q.prepare('SELECT count(*) n FROM relato'), n: 0, exp: 0 };
   const lenda = async f => { const c = db.city[f]; if (!c?.S || c.S.lenda !== undefined) return; const m = await chain.meta('fly', f); if (!m || !db.city[f]?.S) return; db.city[f].S.lenda = m.attrs.some(a => a[0] === 'Special') ? 1 : 0; (db.dirty ||= new Set()).add('city:' + f); store.flush(); }; // trait lido uma vez; se a rede falhar, tenta na próxima abertura
-  const sweep = async () => { valores?.(); try { await chain.refresh(); prune(db, chain.owner); } catch (e) { console.error('Rede:', e.message); } S.old.run(Date.now()); tick(db, Date.now()); store.flush(); for (const [k, v] of nonces) if (v.exp < Date.now()) nonces.delete(k); hits.clear(); for (const [k, v] of freio) if (v.exp < Date.now()) freio.delete(k); };
+  const sweep = async () => { valores?.(); try { await chain.refresh(); prune(db, chain.owner); } catch (e) { console.error('Rede:', e.message); } S.old.run(Date.now()); tick(db, Date.now()); store.flush(); for (const [k, v] of nonces) if (v.exp < Date.now()) nonces.delete(k); hits.clear(); };
   const who = async acc => { const h = chain.held(acc), grubz = await Promise.all(h.grubz.map(async id => { const v = GRUBZ.jobTrait && JOB.indexOf(jobs.get(id)); return { id, no: id, job: v >= 0 ? v : undefined, look: looks.get(id) }; })); return { acc, flies: h.flies, grubz }; };
   const JOB = ['Operário', 'Soldado', 'Guarda', 'Médico', 'Engenheiro', 'Espião'], jobs = new Map(), looks = new Map();
   const learn = async acc => { await Promise.all(chain.held(acc).grubz.slice(0, 60).filter(i => !looks.has(i)).map(async i => { const m = await chain.meta('grub', i); if (!m) return; const v = m.attrs.find(a => a[0] === GRUBZ.jobTrait)?.[1]; if (v) jobs.set(i, v); looks.set(i, look(m.attrs, GRUBZ.traitMap)); })); };
@@ -39,7 +39,7 @@ export function createApp({ store, chain, origins, extra = null, proxies = 0, wc
       if (!await chain.client.verifyMessage({ address: m.address, message: b.message, signature: b.signature })) throw new Rule('Assinatura inválida'); if (!chain.ready()) throw new Rule('A leitura das NFTs ainda não terminou. Tente em um minuto.');
       const t = randomBytes(32).toString('base64url'); S.add.run(hash(t), m.address.toLowerCase(), Date.now() + 7 * 864e5); res.setHeader('set-cookie', `bf=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${r.headers.origin.startsWith('https') ? '; Secure' : ''}`); learn(m.address.toLowerCase()); return { ok: 1 }; },
     // Bugs e sugestões: qualquer pessoa manda, sem login. O endereço fica só na memória, por 10 min, para barrar enxurrada.
-    'POST /api/relato': (r, b, res, acc, ip) => { const o = limpa(b); if (!o) throw new Rule('Escreva um pouco mais'); let f = freio.get(ip); if (!f || f.exp < Date.now()) freio.set(ip, f = { n: 0, exp: Date.now() + 6e5 }); if (++f.n > 5) throw Object.assign(new Rule('Muitos relatos seguidos. Espere alguns minutos.'), { code: 429 }); rel.add.run(Date.now(), JSON.stringify(o)); rel.corta.run(); return { ok: 1 }; },
+    'POST /api/relato': (r, b, res, acc, ip) => { const o = limpa(b); if (!o) throw new Rule('Escreva um pouco mais'); const t = Date.now(), muito = () => { throw Object.assign(new Rule('Muitos relatos seguidos. Espere alguns minutos.'), { code: 429 }); }, c = rede(ip); if (rel.exp < t) { rel.n = 0; rel.exp = t + 6e5; freio.clear(); } const n = (freio.get(c) || 0) + 1; if (n > POR_PESSOA || rel.n >= POR_JANELA || rel.conta.get().n >= CHEIO) muito(); freio.set(c, n); rel.n++; rel.add.run(t, JSON.stringify(o)); return { ok: 1 }; },
     'POST /api/logout': (r, b, res) => { const t = cookie(r); if (t) S.del.run(hash(t)); res.setHeader('set-cookie', 'bf=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return { ok: 1 }; },
     'POST /api/do': async (r, b, res, acc) => { const w = await who(acc), out = act(db, w, Date.now(), String(b.op), b.args); return b.fly && w.flies.includes(+b.fly) ? { ...out, city: snapCity(db, w, Date.now(), b.fly) } : out; },
     'POST /api/play': async (r, b, res, acc) => play(db, await who(acc), Date.now(), b), 'POST /api/visit': async (r, b, res, acc) => visit(db, await who(acc), Date.now(), b.fly),
