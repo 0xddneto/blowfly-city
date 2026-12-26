@@ -7,6 +7,7 @@ import { fresh, rng } from './state.js';
 import * as G from './grid.js';
 import { tr, lang } from './lang.js';
 import { ajusta } from './ajuste.js';
+import * as farto from './farto.js';
 const DEMO = 12, KEY = () => 'blowfly-city-reino-demo' + (net.slot === 'pronta' ? '' : '-' + net.slot);
 export const net = { mode: 'demo', slot: 'pronta', online: false, me: null, fly: DEMO, wallets: [], skew: 0, inCity: false, dead: false, S: null };
 export const hooks = { sync() { }, lost() { } };
@@ -43,7 +44,7 @@ export const art = f => api('art/' + f);
 const Q = []; let busy = null, tmr = 0, fails = 0, pend = null;
 export async function openCity(f) { const r = await api('open', { fly: f }); Q.length = 0; pend = null; net.fly = f; return r; }
 export function act(op, args) {
-  const S = net.S, r = cityAct(S, op, args, now()); if (net.mode === 'wallet' && net.inCity) { Q.push([op, args || {}]); clearTimeout(tmr); tmr = setTimeout(() => flush().catch(() => { }), 350); } return r;
+  const S = net.S, demo = net.mode !== 'wallet'; if (demo) farto.cidade(S); const r = cityAct(S, op, args, now()); if (demo) farto.cidade(S); if (net.mode === 'wallet' && net.inCity) { Q.push([op, args || {}]); clearTimeout(tmr); tmr = setTimeout(() => flush().catch(() => { }), 350); } return r;
 }
 export async function flush() {
   if (net.mode !== 'wallet' || !net.inCity || net.dead) return; if (busy) { await busy.catch(() => { }); return Q.length ? flush() : undefined; }
@@ -56,13 +57,14 @@ export async function leaveCity() { await flush(); net.inCity = false; }
 
 // ---- Reino ----
 let db, who; export function demo(S, cast, slot = 'pronta') {
-  ajusta(null); aj = 'null'; setPace('demo'); net.mode = 'demo'; net.slot = slot; net.fly = slot === 'grub' ? 0 : DEMO; net.inCity = false; net.home = null; net.skew = 0; net.S = S; db = null; who = { acc: 'demo', flies: net.fly ? [DEMO] : [], grubz: cast.map(g => ({ id: g.no, no: g.no, n: g.n })) }; try { db = JSON.parse(conserta(localStorage.getItem(KEY()))); } catch { }
+  farto.cidade(S); ajusta(null); aj = 'null'; setPace('demo'); net.mode = 'demo'; net.slot = slot; net.fly = slot === 'grub' ? 0 : DEMO; net.inCity = false; net.home = null; net.skew = 0; net.S = S; db = null; who = { acc: 'demo', flies: net.fly ? [DEMO] : [], grubz: cast.map(g => ({ id: g.no, no: g.no, n: g.n })) }; try { db = JSON.parse(conserta(localStorage.getItem(KEY()))); } catch { }
   if (!db?.acc) { db = newDb(); for (const g of cast) if (g.job) db.grub['G' + g.no] = { acc: 'demo', xp: 0, place: 'predio', ref: DEMO + ':' + g.job, end: 0 }; seedDemo(db, who, Date.now()); } net.me = local(S, 'me').me;
 }
 export const demoReset = () => { try { localStorage.removeItem(KEY()); } catch { } };
 function local(S, op, args) {
   const f = op === 'gift' ? +args.fly : args?.place === 'estagio' ? +args.ref : 0; if (net.fly) db.city[DEMO] = { owner: 'demo', S }; if (f && f !== net.fly) db.city[f] = { owner: 'vizinho', S: { res: {}, b: [] } };
-  try { return realmAct(db, who, Date.now(), op, args); } finally { db.city = {}; delete db.dirty; try { localStorage.setItem(KEY(), JSON.stringify(db)); } catch { } }
+  const cheio = () => { if (net.fly) farto.cidade(S); farto.conta(db.acc.demo); };
+  try { cheio(); const r = realmAct(db, who, Date.now(), op, args), a = db.acc.demo; if (farto.FARTO && a && r.me?.toca) a.toca ||= r.me.toca; cheio(); if (r.me && a) { r.me.selos = a.selos; if (r.me.toca) r.me.toca.grub = a.toca?.grub ?? r.me.toca.grub; } return r; } finally { db.city = {}; delete db.dirty; try { localStorage.setItem(KEY(), JSON.stringify(db)); } catch { } }
 }
 export async function call(op, args) {
   if (net.mode !== 'wallet') { const r = local(net.home || net.S, op, args); net.me = r.me; return r; }

@@ -45,7 +45,7 @@ const I = {
 import { subBox } from './ui7.js';
 import { feira } from './ui9.js';
 export const ico = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 32 32" aria-hidden="true">${I[n]}</svg>`;
-export const nf = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', NUM[0]) + NUM[1] : v >= 1e4 ? (v / 1e3).toFixed(1).replace('.', NUM[0]) + NUM[2] : Math.floor(v).toLocaleString(NUM[3]);
+export const nf = v => v >= 9e6 ? '∞' /* saldo sem limite: farto.js */ : v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', NUM[0]) + NUM[1] : v >= 1e4 ? (v / 1e3).toFixed(1).replace('.', NUM[0]) + NUM[2] : Math.floor(v).toLocaleString(NUM[3]);
 const pair = (a, u, b, v) => a + ' ' + u + (b ? ' ' + b + ' ' + v : '');
 export const time = s => s >= 172800 ? pair(Math.floor(s / 86400), 'dias', Math.floor(s % 86400 / 3600), 'h') : s >= 3600 ? pair(Math.floor(s / 3600), 'h', Math.floor(s % 3600 / 60), 'min') : s >= 60 ? Math.floor(s / 60) + ' min' + (Math.round(s % 60) ? ' ' + Math.round(s % 60) + ' s' : '') : Math.ceil(s) + ' s';
 const inv = (S, t) => S.res['i_' + t] || 0;
