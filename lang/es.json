@@ -792,7 +792,7 @@
  "Presente entregue. A sua cidade também ganhou.": "Regalo entregado. Tu ciudad también ganó.",
  "Abrindo o WalletConnect": "Abriendo WalletConnect",
  "A conexão foi recusada.": "La conexión fue rechazada.",
- "A carteira só funciona com o servidor do jogo aberto (npm start).": "La cartera solo funciona con el servidor del juego abierto (npm start).",
+ "A entrada com carteira ainda não abriu nesta página. Jogue a demonstração.": "La entrada con billetera aún no está abierta en esta página. Juega la demostración.",
  "Nenhuma carteira encontrada. Instale uma extensão, como MetaMask ou Rabby, ou abra o jogo no navegador da sua carteira.": "No se encontró ninguna cartera. Instala una extensión, como MetaMask o Rabby, o abre el juego en el navegador de tu cartera.",
  "Confirme a entrada na sua carteira": "Confirma la entrada en tu cartera",
  "Você recusou a assinatura.": "Rechazaste la firma.",

@@ -792,7 +792,7 @@
  "Presente entregue. A sua cidade também ganhou.": "Gift delivered. Your city gained too.",
  "Abrindo o WalletConnect": "Opening WalletConnect",
  "A conexão foi recusada.": "The connection was refused.",
- "A carteira só funciona com o servidor do jogo aberto (npm start).": "The wallet only works with the game server running (npm start).",
+ "A entrada com carteira ainda não abriu nesta página. Jogue a demonstração.": "Wallet login is not open on this page yet. Play the demo.",
  "Nenhuma carteira encontrada. Instale uma extensão, como MetaMask ou Rabby, ou abra o jogo no navegador da sua carteira.": "No wallet found. Install an extension such as MetaMask or Rabby, or open the game in your wallet's browser.",
  "Confirme a entrada na sua carteira": "Confirm the sign-in in your wallet",
  "Você recusou a assinatura.": "You declined the signature.",
