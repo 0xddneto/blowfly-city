@@ -1,4 +1,5 @@
 // Cenas da campanha: a câmera vai até o prédio, a cidade continua viva e a conversa passa embaixo.
+import { largo } from './tela.js';
 import { CHAPTERS, CAMP } from './campaign.js';
 import { scene } from './story.js';
 import { B } from './data.js';
@@ -14,7 +15,7 @@ export const cena = {
   next() {
     if (!on) return; const l = on.lines[on.i]; if (l && on.n < l.tx.length) { on.n = l.tx.length; return text(); } // primeiro toque completa a fala
     if (++on.i >= on.lines.length) return cena.end(); const q = on.lines[on.i]; on.n = matchMedia('(prefers-reduced-motion:reduce)').matches ? q.tx.length : 0;
-    if (q.at !== on.at) { on.at = q.at; const { w, S } = on, b = S.b.filter(b => b.t === q.at).sort((a, c) => c.L - a.L)[0] || S.b.find(b => b.t === 'sede') || S.b[0]; if (b) { const [x, z] = bPos(b), r = w.rig, s = B[b.t].size, wide = innerWidth > 760; r.fp = .5; r.td = (wide ? 19 : 26) + s * 3 + b.L * 1.3; r.tx = x + Math.sin(r.yaw) * (wide ? 3 : 5); r.tz = z + Math.cos(r.yaw) * (wide ? 3 : 5); if (w.bs.get(b.id)) w.bs.get(b.id).v = 2; } }
+    if (q.at !== on.at) { on.at = q.at; const { w, S } = on, b = S.b.filter(b => b.t === q.at).sort((a, c) => c.L - a.L)[0] || S.b.find(b => b.t === 'sede') || S.b[0]; if (b) { const [x, z] = bPos(b), r = w.rig, s = B[b.t].size, wide = largo(760); r.fp = .5; r.td = (wide ? 19 : 26) + s * 3 + b.L * 1.3; r.tx = x + Math.sin(r.yaw) * (wide ? 3 : 5); r.tz = z + Math.cos(r.yaw) * (wide ? 3 : 5); if (w.bs.get(b.id)) w.bs.get(b.id).v = 2; } }
     const last = on.i === on.lines.length - 1; $('cena').innerHTML = `<div class="tt">${on.title}</div><div class="fa ${q.who === 'B' || q.vil ? 'vil' : ''}"><span class="pt">${on.T(...q.art)}</span><div><b>${q.n}</b><p aria-hidden="true"></p><p class="sr" aria-live="polite">${q.tx}</p></div><div class="bt"><button class="btn p" data-a="fala">${last ? 'Pronto' : 'Continuar'}</button>${last ? '' : '<button class="lk" data-a="pula">Pular cena</button>'}</div></div>`; text(); $('cena').querySelector('.btn').focus({ preventScroll: true });
   },
   step(dt) { if (!on) return; on.w.rig.tyaw += dt * .035; const l = on.lines[on.i]; if (!l || on.n >= l.tx.length) return; const a = on.n | 0; on.n = Math.min(l.tx.length, on.n + dt * 46); if ((on.n | 0) !== a) { if ((a % 4) === 0) sfx.fala(VOZ[l.who] || 200); text(); } },

@@ -2467,5 +2467,21 @@
  "Você ganha Selos e experiência, e o dono da cidade ganha recursos.": "You earn Seals and experience, and the city owner earns resources.",
  "De volta para casa": "Back home",
  "Quando o estágio acabar, receba pela Toca. Toque em Voltar à Toca.": "When the internship ends, claim it from the Burrow. Tap Back to the Burrow.",
- "Jogar": "Play"
+ "Jogar": "Play",
+ "{0}Instalar o jogo": "{0}Install the game",
+ "Instale o jogo": "Install the game",
+ "O progresso da demonstração pode não passar para o jogo instalado.": "Your demo progress may not carry over to the installed game.",
+ "Entendi": "Got it",
+ "Toque no botão Compartilhar do navegador": "Tap the browser's Share button",
+ "Escolha Adicionar à Tela de Início": "Choose Add to Home Screen",
+ "Abra o jogo pelo ícone novo": "Open the game from the new icon",
+ "Abra o menu do navegador": "Open the browser menu",
+ "Escolha Instalar app ou Adicionar à tela inicial": "Choose Install app or Add to Home screen",
+ "Vire o celular": "Turn your phone",
+ "Jogar em pé": "Play upright",
+ "Este navegador não vira a tela sozinho. Libere a rotação do aparelho e gire o celular.": "This browser can't rotate the screen by itself. Unlock rotation on your device and turn your phone.",
+ "BlowFly City foi feito para jogar com a tela deitada.": "BlowFly City is made to be played sideways.",
+ "Virar a tela": "Rotate the screen",
+ "Se a tela não acompanhar, desligue a trava de rotação do aparelho.": "If the screen doesn't follow, turn off your device's rotation lock.",
+ "Tela cheia": "Full screen"
 }

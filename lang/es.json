@@ -2467,5 +2467,21 @@
  "Você ganha Selos e experiência, e o dono da cidade ganha recursos.": "Tú ganas Sellos y experiencia, y el dueño de la ciudad gana recursos.",
  "De volta para casa": "De vuelta a casa",
  "Quando o estágio acabar, receba pela Toca. Toque em Voltar à Toca.": "Cuando termine la pasantía, recíbela desde la Madriguera. Toca Volver a la Madriguera.",
- "Jogar": "Jugar"
+ "Jogar": "Jugar",
+ "{0}Instalar o jogo": "{0}Instalar el juego",
+ "Instale o jogo": "Instala el juego",
+ "O progresso da demonstração pode não passar para o jogo instalado.": "El progreso de la demo puede no pasar al juego instalado.",
+ "Entendi": "Entendido",
+ "Toque no botão Compartilhar do navegador": "Toca el botón Compartir del navegador",
+ "Escolha Adicionar à Tela de Início": "Elige Añadir a pantalla de inicio",
+ "Abra o jogo pelo ícone novo": "Abre el juego desde el icono nuevo",
+ "Abra o menu do navegador": "Abre el menú del navegador",
+ "Escolha Instalar app ou Adicionar à tela inicial": "Elige Instalar app o Añadir a la pantalla de inicio",
+ "Vire o celular": "Gira el celular",
+ "Jogar em pé": "Jugar en vertical",
+ "Este navegador não vira a tela sozinho. Libere a rotação do aparelho e gire o celular.": "Este navegador no gira la pantalla solo. Desbloquea la rotación del aparato y gira el celular.",
+ "BlowFly City foi feito para jogar com a tela deitada.": "BlowFly City está hecho para jugar en horizontal.",
+ "Virar a tela": "Girar la pantalla",
+ "Se a tela não acompanhar, desligue a trava de rotação do aparelho.": "Si la pantalla no gira, desactiva el bloqueo de rotación del aparato.",
+ "Tela cheia": "Pantalla completa"
 }

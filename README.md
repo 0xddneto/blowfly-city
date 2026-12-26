@@ -45,6 +45,7 @@ Variáveis do servidor: `PORT`, `HOST`, `ORIGINS`, `RPC_URL`, `DATA_DIR`, `DB_FI
 | `src/campaign.js`, `src/camp2.js` | 120 missões, desafios, Pesadelo e contratos do dia. A parte 2 fica em `camp2.js` |
 | `src/guide.js`, `src/ui4.js` | Tutorial das duas trilhas, Toca e Como jogar (regras e telas) |
 | `src/passeio.js` | Passeio guiado do tutorial: roteiro, recorte da tela e trava dos toques |
+| `src/tela.js`, `src/web/` | Celular: tela deitada, tela cheia, aviso de virar, instalação, ícones e abertura sem internet |
 | `src/lar.js` | Gastos da Toca: enfeites, festa e monumento |
 | `src/extra.js`, `src/ui5.js` | Misturas, conjuntos, fachadas, bichos, clima e pesca (regras e telas) |
 | `src/deco2.js`, `src/weather.js` | Modelos da segunda leva e clima na tela |

@@ -10,6 +10,8 @@ import { CLIMA } from './extra.js';
 export const $ = i => document.getElementById(i);
 const k = 'stroke="#160e1f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
 const I = {
+  cheia: `<path d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7" fill="none" stroke="#b9ff2a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  baixa: `<path d="M16 4v14M9 13l7 7 7-7M5 26h22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
   grub: `<circle cx="16" cy="16" r="12" fill="#b9ff2a" ${k}/><circle cx="16" cy="16" r="8" fill="#7ad01a"/><path d="M20 12c-6-3-9 0-6 3s6 2 5 5-6 2-8 0M16 8v16" fill="none" stroke="#160e1f" stroke-width="2.6" stroke-linecap="round"/>`,
   sucata: `<path d="M13 3h6l1 4 4 2 4-1 2 5-3 3 1 4-1 5-5 0-3 4h-6l-2-4-5-1-2-5 3-3-2-4 3-5 4 0z" fill="#ff9d2e" ${k}/><circle cx="16" cy="16" r="5" fill="#3b2954" ${k}/>`,
   gosma: `<path d="M16 3c5 7 9 11 9 17a9 9 0 0 1-18 0c0-6 4-10 9-17z" fill="#8dff12" ${k}/><path d="M12 20c0 3 2 5 4 5" stroke="#eaffb0" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
@@ -51,7 +53,7 @@ let tt; export function toast(m, bad) { const t = $('toast'); t.innerHTML = m; t
 
 export function chrome() {
   $('dock').innerHTML = [['open:construir', 'casa', 'Construir'], ['urban', 'rua', 'Urbanismo'], ['open:ilha', 'ilha', 'Ilha'], ['open:voo', 'mosca', 'Voar', 'fly'], ['open:oficina', 'oficina', 'Oficina'], ['open:grubz', 'worm', 'Grubz'], ['open:enxame', 'enxame', 'Enxame'], ['open:missoes', 'lista', 'Missões'], ['open:mochila', 'bolsa', 'Mochila'], ['open:loja', 'loja', 'Loja']].map(([a, i, n, c]) => `<button data-a="${a}" class="${c || ''}">${ico(i)}${n}</button>`).join('');
-  $('side').innerHTML = [['zoom:-1', 'mais', 'Aproximar'], ['zoom:1', 'menos', 'Afastar'], ['turn', 'gira', 'Girar câmera'], ['night', 'lua', 'Alternar dia e noite'], ['sound', 'som', 'Ligar ou desligar o som'], ['open:diretor', 'video', 'Painel do diretor'], ['open:mapa', 'mapa', 'Arquipélago']].map(([a, i, n]) => `<button data-a="${a}" aria-label="${n}" title="${n}">${ico(i)}</button>`).join('');
+  $('side').innerHTML = [['zoom:-1', 'mais', 'Aproximar'], ['zoom:1', 'menos', 'Afastar'], ['turn', 'gira', 'Girar câmera'], ['night', 'lua', 'Alternar dia e noite'], ['sound', 'som', 'Ligar ou desligar o som'], ['open:diretor', 'video', 'Painel do diretor'], ['open:mapa', 'mapa', 'Arquipélago'], ['cheia', 'cheia', 'Tela cheia']].map(([a, i, n]) => `<button data-a="${a}" aria-label="${n}" title="${n}">${ico(i)}</button>`).join('');
 }
 const old = {}, clock = s => s >= 3600 ? time(s) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function top(S) {

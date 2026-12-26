@@ -10,6 +10,8 @@ import { look } from '../src/traits.js';
 import { CHAIN, GRUBZ } from '../src/collections.js';
 // Frase que a carteira mostra no login, no idioma da tela.
 const HI = { pt: 'Entrar no BlowFly City. Esta assinatura não move NFTs nem gasta nada.', en: 'Sign in to BlowFly City. This signature does not move NFTs or spend anything.', es: 'Entrar a BlowFly City. Esta firma no mueve NFT ni gasta nada.' };
+// Arquivos de instalação no celular: só estes nomes, nunca um caminho vindo de fora.
+const WEB = Object.assign(Object.create(null), { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript; charset=utf-8', '/icone-180.png': 'image/png', '/icone-192.png': 'image/png', '/icone-512.png': 'image/png', '/icone-borda.png': 'image/png' });
 const page = new URL('../dist/index.html', import.meta.url), wcFile = new URL('../dist/wc.js', import.meta.url), hash = t => createHash('sha256').update(t).digest('hex');
 // proxies: quantos servidores confiáveis ficam na frente (Caddy = 1). wc: Project ID do WalletConnect, opcional.
 export function createApp({ store, chain, origins, extra = null, proxies = 0, wc = '', valores = null }) {
@@ -45,6 +47,7 @@ export function createApp({ store, chain, origins, extra = null, proxies = 0, wc
     try {
       if (extra && await extra(r, res, url)) return;
       if (k === 'GET /') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob: https://gateway.pinata.cloud https://*.mypinata.cloud; connect-src 'self'${wc ? ' wss://relay.walletconnect.com wss://relay.walletconnect.org https://*.walletconnect.com https://*.walletconnect.org' : ''}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`, ...(r.headers['x-forwarded-proto'] === 'https' ? { 'strict-transport-security': 'max-age=31536000' } : {}) }); return res.end(readFileSync(page)); }
+      if (r.method === 'GET' && WEB[url.pathname]) { res.writeHead(200, { 'content-type': WEB[url.pathname], 'cache-control': 'no-cache' }); return res.end(readFileSync(new URL('../dist' + url.pathname, import.meta.url))); }
       if (k === 'GET /wc.js' && wc) { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(readFileSync(wcFile)); }
       // Só o último endereço posto pelo nosso próprio proxy vale: os anteriores podem ser inventados por quem chama.
       const ip = proxies ? (r.headers['x-forwarded-for'] || '').split(',').at(-proxies)?.trim() || r.socket.remoteAddress : r.socket.remoteAddress, n = (hits.get(ip) || 0) + 1; hits.set(ip, n); if (n > 900) return send(429, { error: 'Muitas ações. Espere um pouco.' });
