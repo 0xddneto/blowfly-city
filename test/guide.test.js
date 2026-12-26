@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newDb, act, openCity, play, visit, Rule } from '../src/realm.js';
+import { BLOW, GRUB, KIT, KIT_TOCA, bicoPay, comodoCost, trainCost, sum } from '../src/guide.js';
+import { upCost, buildCost, B } from '../src/data.js';
+import * as G from '../src/grid.js';
+import { flight } from '../src/campaign.js';
+import { PACE, setPace } from '../src/pace.js';
+const T0 = Date.UTC(2027, 0, 5), A = { acc: '0xa', flies: [7], grubz: [] }, V = { acc: '0xv', flies: [], grubz: [{ id: 1, no: 1 }, { id: 2, no: 2 }] };
+for (const pace of ['demo', 'final']) for (const way of ['evoluir', 'construir']) test(`BlowFly, ritmo ${pace}: a trilha inteira fecha pelo caminho ${way}`, () => {
+  setPace(pace); try {
+    const db = newDb(); let now = T0; const S = openCity(db, A, now, 7).S, go = (op, a = {}) => { const r = play(db, A, now, { fly: 7, ops: [[op, a]] }); if (r.err) throw new Rule(r.err); }, next = () => go('guia', { i: S.tut.i });
+    assert.equal(S.res.grub, 0); next(); assert.equal(S.res.grub, KIT.grub); assert.throws(next, Rule); assert.throws(() => go('guia', { i: 0 }), Rule);
+    for (const b of S.b.slice(0, 3)) go('collect', { id: b.id }); next(); assert.equal(BLOW[S.tut.i].id, 'cresce');
+    for (const c of [upCost('sede', 1), buildCost('burger', 1)]) for (const k in c) assert.ok(S.res[k] >= c[k], `falta ${k}`); // as duas escolhas cabem no bolso
+    if (way === 'evoluir') { go('up', { id: S.b[0].id }); assert.throws(next, Rule); now += PACE.obra[0] * 1000 + 10; } else { let p; for (let z = 10; z < 40 && !p; z++) for (let x = 10; x < 40 && !p; x++) if (!G.whyBuilding(S, 'burger', x, z)) p = { x, z }; go('build', { t: 'burger', ...p }); } next();
+    act(db, A, now, 'post', { id: 'L7-0', place: 'predio', ref: '7:' + S.b[1].id }); next(); go('fly', { k: 'c0' }); now += (flight('c0').min + 5) * 1000; go('won', { stars: 2 }); next();
+    let d; for (let z = 10; z < 40 && !d; z++) for (let x = 10; x < 40 && !d; x++) { const f = G.fitDeco(S, 'cogumelo', x, z, 0, 1); if (f.ok) d = { t: 'cogumelo', x, z, s: f.s }; } go('place', d); next(); assert.equal(S.tut.i, BLOW.length); assert.equal(S.res.i_jukebox, 1); assert.throws(() => go('guia', { i: BLOW.length }), Rule);
+  } finally { setPace('demo'); }
+});
+test('pular paga o que faltava, uma vez só, e cidade vendida não ganha kit de novo', () => {
+  const db = newDb(), S = openCity(db, A, T0, 7).S, r = play(db, A, T0, { fly: 7, ops: [['guia', { i: 0, skip: 1 }]] }); assert.ok(!r.err); assert.equal(S.res.grub, sum(BLOW.map(s => s.r)).grub); assert.ok(play(db, A, T0, { fly: 7, ops: [['guia', { i: 0, skip: 1 }]] }).err);
+  const N = openCity(db, { acc: '0xb', flies: [7], grubz: [] }, T0, 7).S; assert.equal(N.res.grub, 120); assert.equal(N.tut.i, BLOW.length);
+});
+test('Grub sem BlowFly: Toca, treino, cômodo, bico e estágio', () => {
+  const db = newDb(); openCity(db, A, T0, 7); let r = act(db, V, T0, 'guia', { i: 0 }); assert.equal(r.me.toca.grub, KIT_TOCA); assert.throws(() => act(db, V, T0, 'guia', { i: 0 }), Rule); assert.throws(() => act(db, V, T0, 'guia', { i: 1 }), Rule);
+  assert.ok(KIT_TOCA >= comodoCost('cozinha', 0) + trainCost(1)); r = act(db, V, T0, 'treinar', { id: 'G1' }); assert.equal(r.me.grubz[0].lv, 2); assert.throws(() => act(db, V, T0, 'treinar', { id: 'G1' }), /Academia/); r = act(db, V, T0, 'comodo', { k: 'cozinha' }); assert.equal(r.me.toca.grub, KIT_TOCA - 130); assert.throws(() => act(db, V, T0, 'comodo', { k: 'academia' }), Rule); assert.throws(() => act(db, V, T0, 'comodo', { k: '__proto__' }), Rule);
+  act(db, V, T0, 'guia', { i: 1 }); act(db, V, T0, 'post', { id: 'G1', place: 'bico' }); assert.throws(() => act(db, V, T0, 'post', { id: 'G2', place: 'bico' }), Rule); assert.throws(() => act(db, V, T0 + 1000, 'claim', { id: 'G1' }), Rule); assert.throws(() => act(db, V, T0, 'treinar', { id: 'G1' }), Rule);
+  const t = T0 + 46000; r = act(db, V, t, 'claim', { id: 'G1' }); assert.equal(r.toca, bicoPay(2, 1)); assert.throws(() => act(db, V, t, 'claim', { id: 'G1' }), Rule); act(db, V, t, 'guia', { i: 2 }); act(db, V, t, 'post', { id: 'G2', place: 'estagio', ref: 7 }); r = act(db, V, t, 'guia', { i: 3 }); assert.equal(r.end, true); assert.equal(r.me.selos, 2); assert.throws(() => act(db, V, t, 'guia', { i: 4 }), Rule);
+  assert.ok(!('tut' in visit(db, V, t, 7).S)); assert.throws(() => act(db, A, t, 'comodo', { k: 'cozinha' }), Rule);
+});
+test('o kit do Grub é um por NFT, mesmo trocando de carteira', () => {
+  const db = newDb(), one = acc => ({ acc, flies: [], grubz: [{ id: 9, no: 9 }] }); act(db, one('0x1'), T0, 'guia', { i: 0 }); const r = act(db, one('0x2'), T0, 'guia', { i: 0, skip: 1 }); assert.equal(r.usado, 1); assert.equal(r.me.toca.grub, 0); assert.equal(r.me.selos, 0);
+});

@@ -1,0 +1,16 @@
+// Sons sintetizados na hora: nenhum arquivo.
+let ctx, out, on = true;
+export function unlock() { if (ctx) return ctx.resume(); try { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = .32; out.connect(ctx.destination); hum(); } catch { } }
+export const mute = m => { on = !m; if (out) out.gain.value = m ? 0 : .32; };
+const tone = (f, f2, d, type = 'square', v = .25, w = 0) => { if (!ctx || !on) return; const t = ctx.currentTime + w, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
+const noise = (d, f, v = .3, q = 1) => { if (!ctx || !on) return; const b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length) ** 2; const s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q; g.gain.value = v; s.connect(l).connect(g).connect(out); s.start(); };
+let buzz; function hum() { const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 165; l.type = 'lowpass'; l.frequency.value = 700; g.gain.value = 0; o.connect(l).connect(g).connect(out); o.start(); buzz = { o, g }; }
+export const wing = (v, p) => { if (buzz) { buzz.g.gain.setTargetAtTime(v * .16, ctx.currentTime, .1); buzz.o.frequency.setTargetAtTime(150 + p * 60, ctx.currentTime, .1); } };
+export const sfx = {
+  fala: f => tone(f * (.92 + Math.random() * .16), f * .9, .05, 'triangle', .12), tap: () => tone(420, 620, .07, 'triangle', .3), no: () => tone(190, 110, .16, 'sawtooth', .16), coin: () => { tone(880, 900, .07, 'square', .12); tone(1320, 1330, .16, 'square', .12, .06); },
+  place: () => { noise(.12, 260, .7); tone(150, 60, .13, 'sine', .6); }, squish: () => { tone(300, 90, .18, 'sine', .4); noise(.16, 900, .3, 3); }, dig: () => noise(.18, 420, .6), kick: () => { tone(210, 90, .12, 'triangle', .5); noise(.06, 1500, .3); },
+  sino: () => [523, 659, 1046].forEach((f, i) => tone(f, f * .995, 1.6 - i * .3, 'sine', .22, i * .01)),
+  siren: () => [0, .9, 1.8].forEach(w => { tone(330, 620, .45, 'sawtooth', .13, w); tone(620, 330, .45, 'sawtooth', .13, w + .45); }), roar: () => { noise(1.3, 240, 1.1, .8); tone(150, 42, 1.3, 'sawtooth', .4); tone(96, 34, 1.4, 'square', .16); },
+  quake: () => { noise(2.6, 90, 1.4, .7); noise(2.2, 420, .4); tone(60, 28, 2.4, 'sawtooth', .35); }, gush: () => { noise(.9, 700, .35, .6); tone(120, 320, .5, 'sine', .2); },
+  up: () => [392, 494, 587, 784, 988].forEach((f, i) => tone(f, f * 1.01, .22, 'square', .12, i * .07)), spit: () => { tone(640, 170, .11, 'sine', .3); }, hit: () => { noise(.1, 1300, .5); tone(260, 100, .1, 'square', .18); }, boom: () => { noise(.5, 160, 1); tone(120, 30, .5, 'sine', .7); }, hurt: () => tone(240, 70, .28, 'sawtooth', .28), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .3, 'triangle', .28, i * .11)),
+};

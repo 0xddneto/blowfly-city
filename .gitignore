@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+versions/
+metadados/
+.env
+.env.*
+!.env.exemplo
+.vercel/
+# plano interno
+PLANO-DE-ESCALA.md

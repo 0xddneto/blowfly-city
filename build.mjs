@@ -1,0 +1,20 @@
+// Gera dist/index.html: um único arquivo, sem rede, que abre com dois cliques.
+import { build } from 'esbuild';
+import { plugin, banner } from './tools/i18n.mjs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+const b64 = f => readFileSync(new URL('assets/' + f, import.meta.url)).toString('base64');
+const out = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', plugins: [plugin] });
+let css = readFileSync('src/style.css', 'utf8').replace(/url\(assets\/([\w.-]+)\)/g, (_, f) =>
+  `url(data:${f.endsWith('woff2') ? 'font/woff2' : 'image/webp'};base64,${b64(f)})`);
+let html = readFileSync('src/index.html', 'utf8')
+  .replace(/src="assets\/([\w.-]+)"/g, (_, f) => `src="data:image/webp;base64,${b64(f)}"`)
+  .replace('/*CSS*/', () => css)
+  .replace('/*JS*/', () => (banner() + out.outputFiles[0].text).replace(/<\/script/g, '<\\/script'));
+const D = process.env.SAIDA || 'dist'; // SAIDA=pasta gera uma versão de teste sem publicar
+mkdirSync(D, { recursive: true });
+writeFileSync(D + '/index.html', html);
+console.log('dist/index.html', (html.length / 1e6).toFixed(2) + ' MB');
+
+// WalletConnect fica em arquivo à parte: só é baixado por quem clica no botão, e só existe se o servidor tiver WC_PROJECT_ID.
+const wc = await build({ entryPoints: ['src/wc.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' }, plugins: [plugin], logLevel: 'error' });
+writeFileSync(D + '/wc.js', wc.outputFiles[0].text); console.log('dist/wc.js', (wc.outputFiles[0].text.length / 1e6).toFixed(2) + ' MB');

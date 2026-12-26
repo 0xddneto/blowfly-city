@@ -1,0 +1,28 @@
+{
+  "name": "blowfly-city-demo",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "start": "node build.mjs && node serve.mjs",
+    "serve": "node serve.mjs",
+    "dev": "node build.mjs && node test/dev.js",
+    "grubz": "node tools/grubz.mjs"
+  },
+  "dependencies": {
+    "@fontsource/bowlby-one": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
+    "@fontsource/rubik-wet-paint": "^5.3.1",
+    "cannon-es": "^0.20.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@walletconnect/ethereum-provider": "2.26.2",
+    "qrcode": "1.5.4"
+  }
+}

@@ -1,0 +1,52 @@
+// Telas de voo, arquipélago e visita.
+import { D, RES, VENOM, TOX, BEAST } from './data.js';
+import { CHAPTERS, CAMP, ACT, FLY, DES, PART, desafio, desPay, campPay, campTime, whyCamp, daily, dailyPay } from './campaign.js';
+import { FOLEGO, PACE } from './pace.js';
+import { JOBS } from './traits.js';
+import { INTERNS, GIFTS } from './roles.js';
+import { net, now } from './net.js';
+import { ico, nf, time, cost } from './ui.js';
+import { selo } from './ui2.js';
+import { tocaBar } from './ui4.js';
+import { nome } from './lang.js';
+import { xpGain, internPay } from './guide.js';
+import { raloCard } from './ui11.js';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), left = t => Math.max(0, (t - now()) / 1000);
+const head = (t, s = '') => `<header><h2>${t}${s ? `<small>${s}</small>` : ''}</h2><button class="x" data-a="close" aria-label="Fechar">${ico('x')}</button></header>`;
+const stars = n => `<span class="st" aria-label="${n} de 3 estrelas">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">${ico('estrela')}</i>`).join('')}</span>`;
+const mm = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+export const PANELS3 = {
+  voo(S, u) {
+    const c = u.ch ?? Math.min(CHAPTERS.length - 1, (S.camp.length / 10) | 0), C = CHAPTERS[c], fo = S.folego, H = u.hard && S.camp.length >= PART, med = S.med || [], X = H ? S.pes || [] : S.camp, tot = X.reduce((a, b) => a + b, 0), dd = Math.floor(now() / 864e5), dl = S.dia?.d === dd ? S.dia.l : [], hq = S.b.find(b => b.t === 'sede').L, o = S.tide.on && !S.tide.on.won ? S.tide.on : null;
+    return head('Voar com o Chefão', `${H ? 'Pesadelo' : 'Campanha'}: ${X.length} de ${CAMP.length} missões, ${tot} de ${CAMP.length * 3} estrelas`) + `<div class="bd"><div><h3>Contratos de hoje: ${dl.length} de 3</h3><p class="mu" style="margin-bottom:8px">Trocam à meia-noite do horário mundial (UTC). Não gastam fôlego.</p><div style="display:grid;gap:8px">${daily(dd).map((m, j) => `<div class="mi ${dl.includes(j) ? 'ok' : ''}"><div><b>${m.n}</b><p class="mu">${m.acts.map(a => ACT[a.k].n).join(', ')}. Limite ${mm(campTime(m))}</p><p>${cost(dailyPay(hq, j))}</p></div>${dl.includes(j) ? '<b style="color:var(--ac)">Feito</b>' : `<button class="btn p" data-a="fly:${m.id}">Voar</button>`}</div>`).join('')}</div></div>
+${raloCard(S)}
+<div class="row"><h3 style="margin:0;flex:1">Campanha</h3><button class="btn" data-a="open:historia">Rever a história</button></div>${S.camp.length >= PART ? `<div class="row"><button class="btn ${H ? '' : 'p'}" data-a="hard:0">Normal</button><button class="btn ${H ? 'o' : ''}" data-a="hard:1">Pesadelo</button></div>` : ''}<div class="tabs">${CHAPTERS.map((q, i) => `<button class="tab ${i === c ? 'on' : ''}" data-a="ch:${i}" aria-label="Capítulo ${i + 1}">${i + 1}</button>`).join('')}</div>
+<div class="sg"><h3>Capítulo ${c + 1}: ${C.n}</h3><p>${C.d}</p><p class="mu">Chefe: ${C.boss}. Prêmio: ${D[C.prize].n}, que só sai aqui. Exige Sede nível ${C.sede}.</p>${H ? '' : `<p class="mu">Desafios deste capítulo: ${med.filter(q => (q / 10 | 0) === c).length} de 10. Os dez juntos dão mais 3 pérolas.</p>`}</div>
+${CAMP.slice(c * 10, c * 10 + 10).map(m => { const ok = m.i < X.length, why = whyCamp(S, m.i, H), cur = m.i === X.length; return `<div class="mi ${cur ? 'cur' : ''}"><div><b>${m.i + 1}. ${m.n}</b> ${ok ? stars(X[m.i]) : ''}<p class="mu">${m.d}</p>${ok || cur ? `<p class="mu">${m.acts.map(a => ACT[a.k].n).join(', ')}. Limite ${mm(campTime(m) * (H ? .9 : 1))}</p><p>${ok ? '' : cost({ ...campPay(m.i), ...(H ? { perola: m.j === 9 ? 3 : 1, ['i_' + C.prize]: 0 } : {}) })}</p>${H ? '' : med.includes(m.i) ? `<p class="dz ok">${ico('estrela')} Desafio cumprido: ${DES[desafio(m.i)].n}</p>` : `<p class="dz">Desafio: ${DES[desafio(m.i)].d}</p><p>${cost(desPay(m.i))}</p>`}` : ''}</div>${why ? cur ? `<span class="mu">${why}</span>` : '' : `<button class="btn ${ok ? '' : 'p'}" data-a="fly:${H ? 'p' : 'c'}${m.i}">${ok ? 'Repetir' : 'Voar'}</button>`}</div>`; }).join('')}
+<h3 style="margin:0">Voos avulsos</h3><p class="mu">Fôlego: <b>${fo.n} de ${FOLEGO}</b>. ${fo.n < FOLEGO ? `Mais 1 em ${time(Math.max(0, (fo.at + PACE.folego * 1000 - now()) / 1000))}. ` : ''}Voo avulso ou repetido gasta 1. Sem fôlego, paga um quarto. Missão nova da campanha e maré não gastam.</p>
+${['ovos', 'entrega', 'chefe'].map(i => `<div class="mi"><div><b>${FLY[i].n}</b><p class="mu">${FLY[i].d}</p><p>${cost(FLY[i].pay())}</p></div><button class="btn p" data-a="fly:${i}">Voar</button></div>`).join('')}
+<div class="mi ${o ? 'cur' : ''}"><div><b>Maré tóxica</b><p class="mu">${o ? BEAST[o.v].n + ' está na costa' : S.tide.on ? 'A criatura já fugiu' : 'Próxima em ' + time(left(S.tide.at))}</p></div><button class="btn p" data-a="mare" ${o ? '' : 'disabled'}>Voar</button></div><p class="mu">Hospital aumenta a sua vida. Arena aumenta o seu dano. 3 estrelas: vencer com 70% da vida e 30% do tempo.</p></div>`;
+  },
+  mapa(S, u) {
+    const l = u.isles; if (!l) return head('Arquipélago') + '<div class="bd"><p>Procurando as ilhas.</p></div>'; const i = l.find(q => q.f === u.isle), on = l.filter(q => q.L), top = [...on].sort((a, b) => b.e - a.e).slice(0, 5), own = i && (net.mode === 'wallet' ? net.me.flies.some(f => f.id === i.f) : i.f === net.fly);
+    return head('Arquipélago', `${l.length} ilhas, ${on.length} com cidade`) + `<div class="bd">${net.mode === 'wallet' ? '' : '<p class="sim"><b>Simulação:</b> os vizinhos deste mapa são inventados. Com a carteira, aparecem as cidades de verdade.</p>'}<canvas id="arq" width="720" height="720" aria-label="Mapa das ilhas"></canvas><div class="ip"><input id="in-isle" type="number" inputmode="numeric" placeholder="Número do BlowFly" aria-label="Número do BlowFly"><button class="btn p" data-a="find">Achar</button></div>
+${i ? `<div class="mi cur"><div><b>BlowFly #${i.f}</b><p class="mu">${i.L ? `Sede ${i.L}, ${TOX[i.r][1]}, ${nf(i.e)} de Estilo` : 'Ninguém abriu esta cidade ainda'}${i.o ? `. ${own ? 'É sua' : 'Dono: ' + esc(nome(i.o))}` : ''}${i.sw ? `. Enxame ${esc(nome(i.sw))}` : ''}</p></div>${i.L && !own ? `<button class="btn p" data-a="visit:${i.f}">Visitar</button>` : ''}</div>` : '<p class="mu">Toque numa ilha. O brilho mostra o nível da Sede, e a cor é a do mar.</p>'}
+<div><h3>Cidades com mais Estilo</h3><ul class="li">${top.map((q, n) => `<li><button class="lk" data-a="isle:${q.f}">${n + 1}. BlowFly #${q.f}</button><b>${nf(q.e)}</b></li>`).join('') || '<li class="mu">Nenhuma cidade ainda.</li>'}</ul></div><p class="mu">Visitar rende um presente por cidade, até ${GIFTS} por dia. Os dois lados ganham.</p></div>`;
+  },
+  // Aberto só durante uma visita: S já é a cidade do vizinho, com a sua equipe em grubz.
+  estagio(S, u, T, away) {
+    const mine = S.grubz.filter(g => g.place === 'estagio'), free = S.grubz.filter(g => !g.larva && g.place === 'ninho'); return head('Estágio', `Cidade do BlowFly #${away?.f}`) + `<div class="bd"><p>Mande um Grub seu trabalhar aqui por ${time(PACE.exped)}. Metade do que ele achar fica com o dono da cidade. Você recebe ${selo(1)} ${net.me.toca ? `, ${xpGain(net.me.toca.m.academia)} de experiência e, na Toca, ${cost({ grub: internPay(1) })}ou mais, conforme o nível` : 'e experiência'}.</p>
+<div><h3>No estágio: ${mine.length} de ${INTERNS}</h3>${mine.map(g => `<div class="mi"><div><b>${esc(g.n)}</b><p class="mu">BlowFly #${g.ref}. ${left(g.end) ? `Volta em ${time(left(g.end))}` : 'Voltou'}</p></div><button class="btn p" data-a="back:${g.id}" ${left(g.end) ? 'disabled' : ''}>Receber</button></div>`).join('') || '<p class="mu">Ninguém fora agora.</p>'}</div>
+<div><h3>De folga: ${free.length}</h3><div class="cards">${free.map(g => `<div class="card">${T('grub', g.no)}<div><b>${esc(g.n)}</b><span class="mu">${JOBS[g.role]} ${g.lv}</span><button class="btn p" data-a="estagio:${g.id}" ${mine.length >= INTERNS ? 'disabled' : ''}>Enviar</button></div></div>`).join('') || '<p class="mu">Só Grubz NFT de folga fazem estágio.</p>'}</div></div></div>`;
+  },
+};
+export const visitBar = a => a.toca ? tocaBar() : a.f ? `<div><b>BlowFly #${a.f}</b><small>${nome(a.owner) === nome('Simulação') ? 'Vizinho simulado' : 'Dono: ' + esc(nome(a.owner))}</small></div>${a.gift === null ? '' : `<button class="btn p" data-a="gift" ${a.gift ? '' : 'disabled'}>${a.gift ? 'Deixar presente' : 'Presente de hoje entregue'}</button>`}<button class="btn" data-a="open:estagio">Estágio</button><button class="btn" data-a="open:mapa">Mapa</button><button class="btn o" data-a="home">${net.me.flies.length ? 'Voltar' : 'Voltar à Toca'}</button>` : '<div><b>Visitante</b><small>Escolha uma cidade no mapa</small></div><button class="btn p" data-a="open:mapa">Mapa</button><button class="btn o" data-a="home">Sair</button>';
+// Ilhas em espiral de girassol: 510 pontos bem espalhados, sem sobrepor e sempre no mesmo lugar.
+const at = i => { const r = 14.6 * Math.sqrt(i + .6), a = i * 2.39996; return [360 + Math.cos(a) * r, 360 + Math.sin(a) * r]; };
+let shown = [];
+export function drawMap(u) {
+  const c = document.getElementById('arq'); if (!c || !u.isles) return; shown = u.isles; const g = c.getContext('2d'), bg = g.createRadialGradient(360, 360, 60, 360, 360, 360); bg.addColorStop(0, '#5a2a9a'); bg.addColorStop(1, '#1d1030'); g.fillStyle = bg; g.fillRect(0, 0, 720, 720); g.lineWidth = 2;
+  shown.forEach((q, i) => { const [x, y] = at(i), r = q.L ? 5 + q.L * .5 : 4; if (q.L) { g.globalAlpha = .22 + q.L * .03; g.fillStyle = VENOM[q.sea]?.hex || '#8dff12'; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.fill(); g.globalAlpha = 1; } g.fillStyle = q.L ? (q.r > 4 ? '#ff9d2e' : '#c8e05a') : '#4a3a66'; g.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, d = r * (.8 + ((q.f * 7 + k * 13) % 10) / 25); g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill();
+    if (net.me?.flies.some(f => f.id === q.f) || net.mode !== 'wallet' && q.f === net.fly) { g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); } if (q.f === u.isle) { g.strokeStyle = '#b9ff2a'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.stroke(); g.lineWidth = 2; } });
+}
+export function mapAt(e) { const b = e.target.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 720, y = (e.clientY - b.top) / b.height * 720; let f = 0, d = 22; shown.forEach((q, i) => { const [X, Y] = at(i), k = Math.hypot(X - x, Y - y); if (k < d) { d = k; f = q.f; } }); return f; }

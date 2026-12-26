@@ -1,0 +1,8 @@
+{
+  "_como_usar": "Copie para data/valores.json, mude os números e salve. O servidor aplica em até 1 minuto. Apague uma linha para voltar ao valor original.",
+  "predios.sede.rate": 8,
+  "predios.burger.cost.sucata": 40,
+  "pecas.fonte.c.grub": 20,
+  "melhorias.silo.c": 40,
+  "selos.estandarte": 25
+}

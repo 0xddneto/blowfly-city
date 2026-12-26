@@ -1,0 +1,42 @@
+// Contos da Toca: a história de quem tem Grub. 3 capítulos de 6 episódios, com cena antes, uma tarefa da Toca e cena depois.
+// Fala: "quem@cômodo texto". E é o primeiro Grub da pessoa, então o nome e a cara mudam de conta para conta.
+import { CMAX } from './guide.js';
+import { TOTAL, tiles } from './cave.js';
+export const ELENCO = { U: { n: 'Dona Umbigo', art: ['grub', 318] }, T: { n: 'Tio Torrão', art: ['grub', 1550] }, P: { n: 'Pingo', art: ['grub', 2210] }, Z: { n: 'Corretor Cloro', art: ['chefe', 2] } };
+export const ATOS = [
+  { n: 'Aviso na porta', d: 'Alguém quer transformar a Toca em lavanderia.', peca: 'jukebox', e: [
+    ['Casa nova, cheiro velho', 'bico', 1, 'U@cortico Bem-vindo, meu verme! Sou Dona Umbigo. Cuido deste buraco desde que ele era só um furo.|E@cortico É úmido, escuro e fede a laranja podre. Perfeito.|U@cortico Então paga a primeira sopa com trabalho. Bico tem de sobra.', 'U@burger Voltou inteiro! Quase ninguém volta inteiro no primeiro dia.|P@cortico Oi! Eu sou o Pingo! Posso morar no seu chapéu?'],
+    ['O papel amarelo', 'peixe', 1, 'P@cortico Colaram um papel na porta! Eu comi um pedaço, mas deu para ler "despejo".|U@cortico Despejo? Aqui só se despeja gosma. Vai pescar, que de barriga cheia a gente pensa.', 'E@cortico O peixe trouxe um cartão na boca: Corretor Cloro, Limpeza Total S.A. Imóveis sem cheiro.|U@cortico Imóvel sem cheiro é caixão, meu filho.'],
+    ['Visita do Corretor', 'casa', 1, 'Z@cortico Boa tarde! Que potencial! Derruba, lava, e vira uma lavanderia.|P@cortico O que é lavanderia?|U@cortico Palavrão, Pingo. Tapa os ouvidos.|E@cortico Vamos reforçar a casa. Quero ver ele derrubar.', 'Z@cortico Que reforma... resistente. Volto com mais papéis.|P@cortico Ele escorregou no degrau! Fui eu que babei ali!'],
+    ['Gente da cidade', 'estagio', 1, 'U@cortico Sozinho ninguém segura uma casa. Faz um estágio e pergunta quem mais recebeu papel.|E@cortico E se rirem do meu cheiro?|U@cortico Aí você errou de cidade.', 'E@cortico Três vizinhos receberam o mesmo papel. Todos moram em cima de túnel velho.|U@cortico Túnel? Então a gente precisa do Torrão.'],
+    ['Tio Torrão', 'cava', 5, 'T@arena Quem falou em túnel? Eu cavei esta ilha inteira, antes de perder os óculos lá embaixo.|P@arena Óculos? Mas você não tem olhos!|T@arena Por isso é que eu vivia perdendo. Cava aí para mim.', 'T@arena Achou os óculos? Não? E esse azulejo branco?|E@arena Azulejo limpo, debaixo da nossa casa.|T@arena Isso não fui eu que pus.'],
+    ['Prazo de sexta', 'bico', 2, 'Z@cortico Vocês têm até sexta para pagar a taxa de fedor.|U@cortico Taxa de fedor? Eu devia era receber!|E@cortico A gente paga. Depois a gente briga.', 'Z@cortico Pagaram? Com moedas... grudentas? Eca. Tomem o recibo.|P@cortico Ele assinou com o nome de outra pessoa.|U@cortico Guarda esse recibo, Pingo. Fora da boca.']] },
+  { n: 'O túnel branco', d: 'Tem alguém limpo demais morando lá embaixo.', peca: 'geiser', e: [
+    ['Azulejo por azulejo', 'cava', 8, 'T@arena Esse túnel cheira a sabonete de hotel. E vai longe.|E@arena Vamos ver até onde.|P@arena Eu levo a lanterna! Eu SOU a lanterna. Comi um vaga-lume.', 'E@arena Tem trilho, carrinho e caixas com o rótulo "cheiro de ilha, amostra 12".|T@arena Estão roubando o nosso fedor.'],
+    ['Cheiro engarrafado', 'peixe', 2, 'U@burger Se o cheiro sumir, o peixe some junto. O mar já está ficando ralo.|E@burger Vou pescar e ver de perto.|P@burger Traz um para mim. Vivo. Quero dar nome.', 'E@burger Peguei dois. Um deles espirrava espuma.|P@burger O nome dele é Espuma. Ele é da família agora.'],
+    ['Treino de porão', 'casa', 1, 'T@arena Lá embaixo o chão é liso. Verme fraco escorrega e volta para o começo.|U@arena Então reforça a casa ou reforça o verme. Os dois servem.', 'T@arena Agora sim. Andou na parede sem cair.|P@arena Eu também andei! Mas foi caindo.'],
+    ['Infiltrado', 'estagio', 2, 'E@cortico O Cloro tem escritório na cidade grande. Ninguém repara em estagiário.|U@cortico Usa gravata. Ninguém desconfia de verme de gravata.', 'E@cortico Li os papéis. Eles vendem o nosso cheiro como adubo de luxo.|U@cortico E ainda cobram taxa de fedor? Que falta de higiene moral.'],
+    ['Mofo do bom', 'bico', 2, 'T@arena Com uma bomba de mofo eu fecho esse túnel numa tarde. Só que mofo bom custa caro.|P@arena Eu tenho duas moedas e um botão!|E@arena Guarda o botão. Eu faço uns bicos.', 'T@arena Mofo envelhecido seis anos. Cheira aqui. Não, de longe! De longe!'],
+    ['Bum', 'cava', 8, 'T@arena Cavem em volta dos pilares. Quando eu gritar, corram.|P@arena Qual é o grito?|T@arena Vai ser "Pingo, larga isso".', 'T@arena PINGO, LARGA ISSO!|P@arena Larguei!|E@arena O túnel fechou, e o cheiro voltou todo de uma vez.|U@cortico Que perfume. Até chorei. Pode ser o mofo.']] },
+  { n: 'A Toca é nossa', d: 'Uma escritura, trezentas babas e um corretor furioso.', peca: 'estatua', e: [
+    ['A escritura', 'bico', 2, 'Z@cortico Vocês destruíram um patrimônio da empresa! Quero ver a escritura desta casa!|U@cortico A escritura existe. Só não lembro quem comeu.|E@cortico Vou atrás de uma cópia. Copista cobra caro.', 'E@cortico O copista disse que a original está no mar, dentro de um peixe.|P@cortico Espuma?!'],
+    ['Dentro do peixe', 'peixe', 3, 'P@burger O Espuma jura que não comeu nada. Ele pisca duas vezes quando mente.|E@burger E piscou?|P@burger Peixe não pisca.', 'P@burger Achei! Estava num peixe velho, com um anel e um sapato.|U@burger A minha escritura! E o meu sapato!'],
+    ['Letra de verme', 'casa', 1, 'U@cortico Está escrita em baba antiga. Só lê quem tem bom preparo.|T@cortico Eu leria, mas você sabe. Os óculos.', 'E@cortico "Esta Toca é de quem cuidar dela." Assinado: Umbigo, a primeira.|U@cortico Eu era jovem. Escrevia bonito.'],
+    ['Abaixo-assinado', 'estagio', 2, 'E@cortico O Cloro vai trazer uma prancheta e dez advogados. A gente precisa de apoio.|U@cortico Vai às cidades e pede assinatura. Baba vale.', 'E@cortico Trezentas babas no papel. Cem são da mesma pessoa.|P@cortico Eu gosto muito de assinar.'],
+    ['A sopa da véspera', 'bico', 3, 'U@burger Amanhã eles vêm. Hoje todo mundo come, e eu quero a panela cheia.|T@burger Tem lugar para um velho cavador?|U@burger Sempre teve. Você é que sumiu.', 'T@burger Trinta anos lá embaixo procurando os óculos, Umbigo.|U@burger Estavam comigo, Torrão. Eu queria ver se você voltava para buscar.'],
+    ['Quem manda aqui', 'cava', 10, 'Z@cortico Acabou a brincadeira! Assinem, ou eu lavo tudo hoje! Com AMACIANTE!|E@cortico Cavem embaixo dele. Devagar.|P@cortico Eu adoro este plano.', 'Z@cortico Socorro! Caí na gosma! Ela está entrando no... nossa. É quentinha.|U@cortico Quer um quarto? O aluguel é uma taxa de limpeza. Você limpa.|P@cortico Bem-vindo, tio Cloro!|E@cortico A Toca é de quem cuida dela. Vale para ele também.']] },
+];
+// Tarefa: contadores da Toca que valem, o texto e a tela onde se resolve.
+export const TAREFA = {
+  bico: { k: ['bico'], d: n => n > 1 ? `Receba ${n} bicos` : 'Receba 1 bico', a: 'open:toca' }, peixe: { k: ['peixe'], d: n => n > 1 ? `Pesque ${n} peixes no píer` : 'Pesque 1 peixe no píer', a: 'open:pesca' },
+  casa: { k: ['treino', 'comodo'], d: () => 'Treine um Grub ou melhore um cômodo', a: 'open:toca' }, estagio: { k: ['estagio'], d: n => n > 1 ? `Termine ${n} estágios` : 'Termine 1 estágio', a: 'open:mapa' }, cava: { k: ['cava'], d: n => `Cave ${n} casas embaixo da Toca`, a: 'descer' },
+};
+export const CONTOS = ATOS.flatMap((c, ch) => c.e.map(([n, t, g, a, z], j) => ({ i: ch * 6 + j, ch, j, n, t, g, a, z })));
+export const contoPay = i => ({ grub: 40 + 10 * i, selo: i % 6 === 5 ? 6 : 1 });
+const soma = (t, c) => TAREFA[c.t].k.reduce((v, k) => v + (t.st[k] || 0), 0);
+export const novo = () => ({ i: 0, b: null }), comeca = t => soma(t, CONTOS[t.conto.i]);
+// [feito, meta]. Quem já esgotou a tarefa (tudo no máximo, subsolo cavado) não fica preso.
+export function passo(t, grubz) {
+  const o = t.conto || novo(), c = CONTOS[o.i]; if (!c || o.b === null) return [0, c?.g || 0]; const fim = c.t === 'casa' ? Object.values(t.m).every(v => v >= CMAX) && grubz.every(g => g.lv >= 10) : c.t === 'cava' && t.sub && tiles(t.sub) >= TOTAL * .85; return [fim ? c.g : Math.min(c.g, soma(t, c) - o.b), c.g];
+}
+export function cenaToca(i, fim, eu) { const c = CONTOS[i]; return (fim ? c.z : c.a).split('|').map(l => { const m = /^(\w)@(\w+) (.*)$/.exec(l), p = m[1] === 'E' ? { n: eu.n, art: ['grub', eu.no] } : ELENCO[m[1]]; return { who: m[1], n: p.n, art: p.art, at: m[2], tx: m[3], vil: m[1] === 'Z' }; }); }

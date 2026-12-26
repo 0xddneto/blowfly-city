@@ -1,0 +1,23 @@
+# Jogo + Caddy, que cuida do HTTPS sozinho. Só o Caddy fica exposto na internet.
+services:
+  jogo:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      ORIGINS: https://${DOMINIO:?preencha DOMINIO no arquivo .env}
+      RITMO: ${RITMO:-final}
+      PROXIES: 1
+      GRUBZ_CONTRACT: ${GRUBZ_CONTRACT:-}
+      RPC_URL: ${RPC_URL:-}
+      WC_PROJECT_ID: ${WC_PROJECT_ID:-}
+    volumes: [dados:/dados]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [jogo]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes: ["./hospedagem/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+volumes: { dados: {}, caddy: {} }
