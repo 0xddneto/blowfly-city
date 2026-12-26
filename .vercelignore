@@ -1,0 +1,8 @@
+.git
+node_modules
+data
+versions
+dist
+.env*
+PLANO-DE-ESCALA.md
+metadados
