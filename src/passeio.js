@@ -48,7 +48,7 @@ export const roteiro = c => {
         mostra('enxame', 'Enxame', 'Junte-se a outros donos para lutar no Cerco e na Guerra Geral do mês.'),
         mostra('mare', 'Maré tóxica', 'De tempos em tempos o mar sobe e traz uma criatura. Vença no voo para ganhar pérolas.'),
         { ...mostra('mapa', 'Arquipélago', 'Cada BlowFly tem uma ilha. Visite os vizinhos e deixe presentes: os dois ganham.'), pre: () => { } },
-mostra('temporada', 'Temporada e Mercado', 'Jogar já sobe a temporada, que é grátis. Ela, o Mercado e as peças lendárias ficam na Loja.'),
+        mostra('temporada', 'Temporada e Mercado', 'Jogar já sobe a temporada, que é grátis. Ela, o Mercado e as peças lendárias ficam na Loja.'),
         { n: 'E ainda tem mais', x: lista([['pa', 'Subsolo', 'abre com a Sede no nível 3'], ['onda', 'Pesca', 'começa quando você coloca um píer'], ['mosca', 'Campanha', 'são 120 missões, com 12 chefes'], ['estrela', 'Guia da cidade', 'fica no canto da tela com a próxima meta']]), b: 'Jogar sozinho', pre: () => c.close() },
       ],
     },
@@ -111,6 +111,7 @@ export function passeio() {
   while (j < l.length && l[j].ok?.()) { j++; chave = null; }
   if (j >= l.length) { livre = true; alvo = null; $('furo').hidden = true; g.hidden = true; gh = ''; if (q.st[0] < q.st[1]) { j = 0; return; } if (pago !== t && performance.now() - calma > (q.s.id === 'voo' ? 2200 : 500)) { pago = t; setTimeout(() => { if (pago === t) pago = ''; }, 5000); c.premio(); } return; }
   const b = l[j], ch = j + ':' + (b.chave?.() ?? ''); if (!b.edita && modo === 'edit') c.A.done(); if (b.edita && modo !== 'edit') c.A.urban();
+  document.body.classList.toggle('giro', b.alvo === '#panel');
   if (ch !== chave) { chave = ch; some = performance.now(); if (b.pre) b.pre(); else if (!b.tela && !b.edita && c.panel) c.close(); rola = 1; }
   if (b.tela && c.panel !== b.tela[0]) { b.tela[1](); rola = 1; } b.sempre?.();
   const n = conta(q.k, q.i) + j + 1, N = conta(q.k, total[q.k].length), m = b.conta?.();

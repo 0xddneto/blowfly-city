@@ -23,7 +23,7 @@ export const CAN = {
 };
 // ---- Toca ----
 export const COMODO = {
-  quarto: { n: 'Dormitório', d: 'Mais Grubz em bico ao mesmo tempo', t: 'cortico', min: 1, f: l => `${l} ${l > 1 ? 'bicos' : 'bico'} por vez` },
+  quarto: { n: 'Dormitório', d: 'Mais Grubz em bico ao mesmo tempo', t: 'cortico', min: 1, f: l => l > 1 ? `${l} bicos por vez` : `${l} bico por vez` },
   cozinha: { n: 'Cozinha', d: 'Grub de barriga cheia ganha mais no bico', t: 'burger', min: 0, f: l => `+${l * 20}% de $GRUBZ` },
   academia: { n: 'Academia', d: 'Mais experiência e treino até níveis maiores', t: 'arena', min: 0, f: l => `+${l * 2} de experiência, treino até o nível ${trainCap(l)}` },
 };

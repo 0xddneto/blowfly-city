@@ -10,6 +10,8 @@ import { ajusta } from './ajuste.js';
 const DEMO = 12, KEY = () => 'blowfly-city-reino-demo' + (net.slot === 'pronta' ? '' : '-' + net.slot);
 export const net = { mode: 'demo', slot: 'pronta', online: false, me: null, fly: DEMO, wallets: [], skew: 0, inCity: false, dead: false, S: null };
 export const hooks = { sync() { }, lost() { } };
+// Até 26/12/2026, a demonstração em inglês e espanhol gravava 'bico' traduzido. Aqui a gravação antiga volta ao nome certo.
+export const conserta = t => t && t.replace(/"(gig|encargo)"/g, '"bico"');
 export const now = () => Date.now() + net.skew;
 async function api(path, body) {
   const s = body === undefined ? null : JSON.stringify(body), r = await fetch('/api/' + path, s === null ? {} : { method: 'POST', keepalive: s.length < 6e4, headers: { 'content-type': 'application/json' }, body: s }), j = await r.json().catch(() => ({}));
@@ -54,7 +56,7 @@ export async function leaveCity() { await flush(); net.inCity = false; }
 
 // ---- Reino ----
 let db, who; export function demo(S, cast, slot = 'pronta') {
-  ajusta(null); aj = 'null'; setPace('demo'); net.mode = 'demo'; net.slot = slot; net.fly = slot === 'grub' ? 0 : DEMO; net.inCity = false; net.home = null; net.skew = 0; net.S = S; db = null; who = { acc: 'demo', flies: net.fly ? [DEMO] : [], grubz: cast.map(g => ({ id: g.no, no: g.no, n: g.n })) }; try { db = JSON.parse(localStorage.getItem(KEY())); } catch { }
+  ajusta(null); aj = 'null'; setPace('demo'); net.mode = 'demo'; net.slot = slot; net.fly = slot === 'grub' ? 0 : DEMO; net.inCity = false; net.home = null; net.skew = 0; net.S = S; db = null; who = { acc: 'demo', flies: net.fly ? [DEMO] : [], grubz: cast.map(g => ({ id: g.no, no: g.no, n: g.n })) }; try { db = JSON.parse(conserta(localStorage.getItem(KEY()))); } catch { }
   if (!db?.acc) { db = newDb(); for (const g of cast) if (g.job) db.grub['G' + g.no] = { acc: 'demo', xp: 0, place: 'predio', ref: DEMO + ':' + g.job, end: 0 }; seedDemo(db, who, Date.now()); } net.me = local(S, 'me').me;
 }
 export const demoReset = () => { try { localStorage.removeItem(KEY()); } catch { } };
