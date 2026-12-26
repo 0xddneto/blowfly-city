@@ -32,7 +32,7 @@ export const roteiro = c => {
       ],
       voo: [
         { n: 'Hora de voar', d: 'Toque em Voar para assumir o Chefão.', ok: () => st('camp') || c.panel === 'voo', pre: () => c.close(), alvo: '#dock .fly' },
-        { n: 'Primeira missão', d: TOQUE.matches ? 'Pegue 6 ovos dourados. Use o direcional para voar e os botões para subir, descer e cuspir.' : 'Pegue 6 ovos dourados. Voe com W, A, S e D. Espaço sobe, C desce e o clique cospe gosma.', ok: () => st('camp'), tela: ['voo', () => { c.u.ch = 0; c.A.open('voo'); }], alvo: '#panel [data-a="fly:c0"]' },
+        { n: 'Primeira missão', d: TOQUE.matches ? 'Pegue 6 ovos dourados. O direcional leva para a frente, para trás e para os lados. Arraste a tela para guiar a mosca.' : 'Pegue 6 ovos dourados. Segure W e guie a mosca com o mouse. A e D são manobras laterais, e o clique cospe gosma.', ok: () => st('camp'), tela: ['voo', () => { c.u.ch = 0; c.A.open('voo'); }], alvo: '#panel [data-a="fly:c0"]' },
       ],
       enfeite: [
         { n: 'Desenhe a sua cidade', d: 'Toque em Urbanismo.', ok: () => st('deco') || c.mode === 'edit', pre: () => c.close(), alvo: '#dock [data-a="urban"]' },
@@ -93,11 +93,11 @@ export function inicia(ctx) {
   c = ctx; P = roteiro(c);
   // Fora do recorte, nada responde: é isso que garante que a pessoa veja cada parte antes de seguir.
   const barra = e => {
-    if (livre || e.target.closest?.('#guia,#toast,#furo')) return; const q = at(), dentro = alvo?.contains(e.target);
+    if (livre || e.target.closest?.('#guia,#toast,#furo,#rel')) return; const q = at(), dentro = alvo?.contains(e.target);
     if (dentro && (!q.b || e.type === 'wheel' || e.type === 'pointerdown')) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'click') { const g = $('guia'); g.classList.remove('nao'); void g.offsetWidth; g.classList.add('nao'); }
   };
   for (const t of ['pointerdown', 'click', 'dblclick']) addEventListener(t, barra, true); addEventListener('wheel', barra, { capture: true, passive: false });
-  addEventListener('keydown', e => { if (!livre && !['tab', 'enter', ' ', 'shift'].includes(e.key.toLowerCase())) { e.stopImmediatePropagation(); } }, true);
+  addEventListener('keydown', e => { if (!livre && !e.target.closest?.('#rel') && !['tab', 'enter', ' ', 'shift'].includes(e.key.toLowerCase())) { e.stopImmediatePropagation(); } }, true);
   $('furo').addEventListener('click', () => { const q = k && at(); if (q?.toca) q.toca(); passeio(); });
 }
 export const avanca = () => { if (k && at()?.b) { j++; chave = null; passeio(); } };

@@ -101,8 +101,8 @@ export function sky() {
     fragmentShader: `varying vec3 vD;uniform vec3 uFogC;uniform float uT,uNight;${NOISE}void main(){vec3 d=normalize(vD);float h=d.y;
 vec3 day=mix(vec3(1.25,.52,.20),vec3(.42,.16,.48),smoothstep(.0,.30,h));day=mix(day,vec3(.06,.16,.30),smoothstep(.22,.75,h));
 vec3 ngt=mix(vec3(.10,.36,.30),vec3(.12,.05,.26),smoothstep(0.,.35,h));ngt=mix(ngt,vec3(.01,.015,.06),smoothstep(.3,.8,h));
-vec3 c=mix(day,ngt,uNight);vec2 p=vec2(atan(d.z,d.x)*3.,h*9.);
-float n=fbm(p+vec2(uT*.012,0.)),e=fbm(p*1.7+3.+vec2(uT*.02,0.));float cl=smoothstep(.50,.53,n)*smoothstep(.62,.1,h);c=mix(c,mix(vec3(1.5,.78,.42),vec3(.22,.5,.40),uNight),cl*.55);c=mix(c,mix(vec3(.50,.18,.38),vec3(.08,.10,.22),uNight),smoothstep(.55,.58,n)*smoothstep(.6,.1,h)*.7*step(.35,e));
+vec3 c=mix(day,ngt,uNight);float an=atan(d.z,d.x);vec2 p=vec2(an*3.,h*9.);
+float n=fbm(p+vec2(uT*.012,0.)),e=fbm(p*1.7+3.+vec2(uT*.02,0.));/* emenda atrás do ângulo 180: mistura com o outro lado */if(an>2.4){vec2 q=p-vec2(18.849556,0.);float w=smoothstep(2.4,3.14,an);n=mix(n,fbm(q+vec2(uT*.012,0.)),w);e=mix(e,fbm(q*1.7+3.+vec2(uT*.02,0.)),w);}float cl=smoothstep(.50,.53,n)*smoothstep(.62,.1,h);c=mix(c,mix(vec3(1.5,.78,.42),vec3(.22,.5,.40),uNight),cl*.55);c=mix(c,mix(vec3(.50,.18,.38),vec3(.08,.10,.22),uNight),smoothstep(.55,.58,n)*smoothstep(.6,.1,h)*.7*step(.35,e));
 vec3 s=normalize(vec3(-.75,.26,-.62));float a=dot(d,s);float disc=smoothstep(.9880,.9886,a);c+=mix(vec3(1.4,.5,.15),vec3(.35,.9,.2),uNight)*pow(max(a,0.),14.)*.6;c=mix(c,mix(vec3(3.,1.9,.7),vec3(1.1,2.0,.6),uNight)*(1.-.25*step(.55,fbm(d.xy*16.))),disc);
 c+=uNight*step(.9975,h21(floor(p*42.)))*smoothstep(.1,.4,h)*1.4;
 c=mix(uFogC,c,smoothstep(-.02,.13,h));gl_FragColor=vec4(c,1.);}` }));

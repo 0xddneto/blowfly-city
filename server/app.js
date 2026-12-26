@@ -7,6 +7,7 @@ import { createSiweMessage, parseSiweMessage, validateSiweMessage } from 'viem/s
 import { act, openCity, play, snapCity, world, visit, prune, tick, Rule } from '../src/realm.js';
 import { PACE } from '../src/pace.js';
 import { look } from '../src/traits.js';
+import { limpa } from '../src/relato.js';
 import { CHAIN, GRUBZ } from '../src/collections.js';
 // Frase que a carteira mostra no login, no idioma da tela.
 const HI = { pt: 'Entrar no BlowFly City. Esta assinatura não move NFTs nem gasta nada.', en: 'Sign in to BlowFly City. This signature does not move NFTs or spend anything.', es: 'Entrar a BlowFly City. Esta firma no mueve NFT ni gasta nada.' };
@@ -16,10 +17,11 @@ const page = new URL('../dist/index.html', import.meta.url), wcFile = new URL('.
 // proxies: quantos servidores confiáveis ficam na frente (Caddy = 1). wc: Project ID do WalletConnect, opcional.
 export function createApp({ store, chain, origins, extra = null, proxies = 0, wc = '', valores = null }) {
   let map = { at: 0, l: [] }; const boot = Date.now();
-  const nonces = new Map(), hits = new Map(), allowed = new Set(origins), hosts = new Set(origins.map(o => new URL(o).host)), { db, q } = store;
+  const nonces = new Map(), hits = new Map(), freio = new Map(), allowed = new Set(origins), hosts = new Set(origins.map(o => new URL(o).host)), { db, q } = store;
   const S = { add: q.prepare('INSERT INTO session VALUES(?,?,?)'), get: q.prepare('SELECT acc FROM session WHERE token=? AND exp>?'), del: q.prepare('DELETE FROM session WHERE token=?'), old: q.prepare('DELETE FROM session WHERE exp<?') };
+  const rel = { add: q.prepare('INSERT INTO relato(ts,body) VALUES(?,?)'), corta: q.prepare('DELETE FROM relato WHERE id<=(SELECT max(id) FROM relato)-10000') };
   const lenda = async f => { const c = db.city[f]; if (!c?.S || c.S.lenda !== undefined) return; const m = await chain.meta('fly', f); if (!m || !db.city[f]?.S) return; db.city[f].S.lenda = m.attrs.some(a => a[0] === 'Special') ? 1 : 0; (db.dirty ||= new Set()).add('city:' + f); store.flush(); }; // trait lido uma vez; se a rede falhar, tenta na próxima abertura
-  const sweep = async () => { valores?.(); try { await chain.refresh(); prune(db, chain.owner); } catch (e) { console.error('Rede:', e.message); } S.old.run(Date.now()); tick(db, Date.now()); store.flush(); for (const [k, v] of nonces) if (v.exp < Date.now()) nonces.delete(k); hits.clear(); };
+  const sweep = async () => { valores?.(); try { await chain.refresh(); prune(db, chain.owner); } catch (e) { console.error('Rede:', e.message); } S.old.run(Date.now()); tick(db, Date.now()); store.flush(); for (const [k, v] of nonces) if (v.exp < Date.now()) nonces.delete(k); hits.clear(); for (const [k, v] of freio) if (v.exp < Date.now()) freio.delete(k); };
   const who = async acc => { const h = chain.held(acc), grubz = await Promise.all(h.grubz.map(async id => { const v = GRUBZ.jobTrait && JOB.indexOf(jobs.get(id)); return { id, no: id, job: v >= 0 ? v : undefined, look: looks.get(id) }; })); return { acc, flies: h.flies, grubz }; };
   const JOB = ['Operário', 'Soldado', 'Guarda', 'Médico', 'Engenheiro', 'Espião'], jobs = new Map(), looks = new Map();
   const learn = async acc => { await Promise.all(chain.held(acc).grubz.slice(0, 60).filter(i => !looks.has(i)).map(async i => { const m = await chain.meta('grub', i); if (!m) return; const v = m.attrs.find(a => a[0] === GRUBZ.jobTrait)?.[1]; if (v) jobs.set(i, v); looks.set(i, look(m.attrs, GRUBZ.traitMap)); })); };
@@ -36,6 +38,8 @@ export function createApp({ store, chain, origins, extra = null, proxies = 0, wc
       if (!n || n.exp < Date.now() || n.message !== b.message || !hosts.has(m.domain) || !validateSiweMessage({ message: m, domain: new URL(r.headers.origin).host }) || !/^0x[0-9a-f]{2,8192}$/i.test(b.signature || '')) throw new Rule('Login vencido. Tente de novo.');
       if (!await chain.client.verifyMessage({ address: m.address, message: b.message, signature: b.signature })) throw new Rule('Assinatura inválida'); if (!chain.ready()) throw new Rule('A leitura das NFTs ainda não terminou. Tente em um minuto.');
       const t = randomBytes(32).toString('base64url'); S.add.run(hash(t), m.address.toLowerCase(), Date.now() + 7 * 864e5); res.setHeader('set-cookie', `bf=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${r.headers.origin.startsWith('https') ? '; Secure' : ''}`); learn(m.address.toLowerCase()); return { ok: 1 }; },
+    // Bugs e sugestões: qualquer pessoa manda, sem login. O endereço fica só na memória, por 10 min, para barrar enxurrada.
+    'POST /api/relato': (r, b, res, acc, ip) => { const o = limpa(b); if (!o) throw new Rule('Escreva um pouco mais'); let f = freio.get(ip); if (!f || f.exp < Date.now()) freio.set(ip, f = { n: 0, exp: Date.now() + 6e5 }); if (++f.n > 5) throw Object.assign(new Rule('Muitos relatos seguidos. Espere alguns minutos.'), { code: 429 }); rel.add.run(Date.now(), JSON.stringify(o)); rel.corta.run(); return { ok: 1 }; },
     'POST /api/logout': (r, b, res) => { const t = cookie(r); if (t) S.del.run(hash(t)); res.setHeader('set-cookie', 'bf=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return { ok: 1 }; },
     'POST /api/do': async (r, b, res, acc) => { const w = await who(acc), out = act(db, w, Date.now(), String(b.op), b.args); return b.fly && w.flies.includes(+b.fly) ? { ...out, city: snapCity(db, w, Date.now(), b.fly) } : out; },
     'POST /api/play': async (r, b, res, acc) => play(db, await who(acc), Date.now(), b), 'POST /api/visit': async (r, b, res, acc) => visit(db, await who(acc), Date.now(), b.fly),
@@ -54,8 +58,8 @@ export function createApp({ store, chain, origins, extra = null, proxies = 0, wc
       const mt = /^\/api\/art\/(\d{1,4})$/.exec(url.pathname); if (mt && r.method === 'GET') { const i = +mt[1]; return chain.owner('fly', i) ? send(200, await chain.meta('fly', i) || {}) : send(404, { error: 'Não existe' }); }
       if (!Object.hasOwn(api, k)) return send(404, { error: 'Não existe' }); let b = {}, acc = null;
       if (r.method === 'POST') { if (!allowed.has(r.headers.origin)) return send(403, { error: 'Origem recusada' }); if (!/^application\/json/.test(r.headers['content-type'] || '')) return send(415, { error: 'Formato recusado' }); b = await body(r); if (!b || typeof b !== 'object') throw new Rule('Dados inválidos'); if (/\/(do|refresh|open|play|visit)$/.test(url.pathname) && !(acc = me(r))) return send(401, { error: 'Conecte a carteira' }); }
-      const out = await api[k](r, b, res, acc); store.flush(); send(200, out);
-    } catch (e) { if (!(e instanceof Rule)) console.error(e); if (!res.headersSent) send(e instanceof Rule ? 400 : 500, { error: e instanceof Rule ? e.message : 'Algo falhou no servidor' }); }
+      const out = await api[k](r, b, res, acc, ip); store.flush(); send(200, out);
+    } catch (e) { if (!(e instanceof Rule)) console.error(e); if (!res.headersSent) send(e instanceof Rule ? e.code || 400 : 500, { error: e instanceof Rule ? e.message : 'Algo falhou no servidor' }); }
   });
   return { server, sweep, start(port, host = '127.0.0.1') { const iv = setInterval(sweep, 60000); iv.unref(); sweep(); return new Promise(ok => server.listen(port, host, () => ok(server))); }, async stop() { await new Promise(ok => { server.close(ok); server.closeIdleConnections(); setTimeout(() => server.closeAllConnections(), 3000).unref(); }); store.flush(); store.close(); } };
 }
