@@ -17,6 +17,7 @@
     "@fontsource/bowlby-one": "^5.3.1",
     "@fontsource/rubik": "^5.3.1",
     "@fontsource/rubik-wet-paint": "^5.3.1",
+    "@neondatabase/serverless": "^1.2.2",
     "cannon-es": "^0.20.0",
     "esbuild": "^0.28.2",
     "three": "^0.187.0",
