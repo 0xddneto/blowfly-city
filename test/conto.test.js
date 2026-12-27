@@ -25,7 +25,7 @@ test('história da Toca: NFT repetida em outra conta não rende prêmio, e casa 
   const db = newDb(), H = { ...G, acc: '0xdddddddddddd' }; act(db, G, T0, 'guia', { i: 0, skip: 1 }); act(db, H, T0, 'guia', { i: 0, skip: 1 }); const t = db.acc[H.acc].toca; act(db, H, T0, 'conto', { i: 0 }); t.st.bico = 1; assert.deepEqual(act(db, H, T0, 'conto', { i: 0 }).premio, { grub: 0, selo: 0 });
   const m = { m: { quarto: CMAX, cozinha: CMAX, academia: CMAX }, st: {}, conto: { i: 2, b: 0 } }; assert.deepEqual(passo(m, [{ lv: 10 }]), [1, 1]); assert.deepEqual(passo(m, [{ lv: 9 }]), [0, 1]);
 });
-test('cada capítulo deixa uma peça na Toca', () => { const m = { quarto: 1, cozinha: 1, academia: 1 }, n = i => tocaCity(m, i).deco.filter(d => d.id >= 200).map(d => d.t); assert.deepEqual(n(5), []); assert.deepEqual(n(6), ['jukebox']); assert.deepEqual(n(18), ATOS.map(a => a.peca)); });
+test('cada capítulo deixa uma peça na Toca', () => { const m = { quarto: 1, cozinha: 1, academia: 1 }, n = i => tocaCity(m, i).deco.filter(d => d.id >= 200 && d.id < 300).map(d => d.t); assert.deepEqual(n(5), []); assert.deepEqual(n(6), ['jukebox']); assert.deepEqual(n(18), ATOS.map(a => a.peca)); });
 test('Trono da Lenda: só na Sede e só em BlowFly lendário', () => {
   const S = fresh(); S.no = 9; const s = S.b.find(b => b.t === 'sede'), o = S.b.find(b => b.t !== 'sede'), f = id => cityAct(S, 'skin', { id, f: 'lenda' }, T0); assert.throws(() => f(s.id), /lendário/); S.lenda = 0; assert.throws(() => f(s.id), /lendário/); S.lenda = 1; const g = { ...S.res }; f(s.id); assert.equal(s.f, 'lenda'); assert.deepEqual(S.res, g); assert.throws(() => f(o.id), /lendário/);
 });

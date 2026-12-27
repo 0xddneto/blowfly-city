@@ -28,8 +28,8 @@ export const ATOS = [
 ];
 // Tarefa: contadores da Toca que valem, o texto e a tela onde se resolve.
 export const TAREFA = {
-  bico: { k: ['bico'], d: n => n > 1 ? `Receba ${n} bicos` : 'Receba 1 bico', a: 'open:toca' }, peixe: { k: ['peixe'], d: n => n > 1 ? `Pesque ${n} peixes no píer` : 'Pesque 1 peixe no píer', a: 'open:pesca' },
-  casa: { k: ['treino', 'comodo'], d: () => 'Treine um Grub ou melhore um cômodo', a: 'open:toca' }, estagio: { k: ['estagio'], d: n => n > 1 ? `Termine ${n} estágios` : 'Termine 1 estágio', a: 'open:mapa' }, cava: { k: ['cava'], d: n => `Cave ${n} casas embaixo da Toca`, a: 'descer' },
+  bico: { k: ['bico'], d: n => n > 1 ? `Receba ${n} bicos` : 'Receba 1 bico', a: 'ir:bico' }, peixe: { k: ['peixe'], d: n => n > 1 ? `Pesque ${n} peixes no píer` : 'Pesque 1 peixe no píer', a: 'ir:peixe' },
+  casa: { k: ['treino', 'comodo'], d: () => 'Treine um Grub ou melhore um cômodo', a: 'ir:casa' }, estagio: { k: ['estagio'], d: n => n > 1 ? `Termine ${n} estágios` : 'Termine 1 estágio', a: 'ir:estagio' }, cava: { k: ['cava'], d: n => `Cave ${n} casas embaixo da Toca`, a: 'ir:cava' },
 };
 export const CONTOS = ATOS.flatMap((c, ch) => c.e.map(([n, t, g, a, z], j) => ({ i: ch * 6 + j, ch, j, n, t, g, a, z })));
 export const contoPay = i => ({ grub: 40 + 10 * i, selo: i % 6 === 5 ? 6 : 1 });

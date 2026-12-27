@@ -169,4 +169,4 @@ export function cityAct(S, op, args, now) {
 }
 // Impressão digital do mapa: se a do navegador e a do servidor forem iguais, não é preciso mandar o mapa inteiro.
 export function mapHash(S) { let h = 2166136261; const m = v => { h = Math.imul(h ^ v, 16777619); }; for (const a of [S.road, S.canal, S.parcels, S.bio, G.alts(S)]) for (const v of a) m(v + 1); for (const d of S.deco) { m(d.id); m(d.x * 64 + d.z); m(d.s * 8 + (d.L || 1)); if (d.tx) m(d.tx[0] * 16 + d.tx[1] + 1); } for (const b of S.b) { m(b.id); m(b.x * 64 + b.z); m(b.r); } return h >>> 0; }
-export function light(S) { const { road, canal, alt, deco, parcels, bio, grubz, hive, ...o } = S; return o; }
+export function light(S) { const { road, canal, alt, deco, parcels, bio, grubz, hive, vila, vizi, ...o } = S; return o; }

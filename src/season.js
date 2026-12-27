@@ -4,8 +4,8 @@ import { PACE } from './pace.js';
 export const DEG = 20, PASSO = 100, TETO = 150; // degraus, pontos por degrau e teto por dia: 14 dias cheios fecham a trilha
 export const teto = () => PACE.id === 'demo' ? DEG * PASSO : TETO;
 export const TEMAS = [{ n: 'Mês do Mofo', t: 'relogio' }, { n: 'Mês da Carniça', t: 'geladeira' }, { n: 'Mês da Ninhada', t: 'carrossel' }];
-export const PTS = { dia: ['Contrato do dia', 25], camp: ['Missão da campanha', 15], ralo: ['Andar do Ralo', 10], mare: ['Criatura espantada', 15], exped: ['Expedição recebida', 8], craft: ['Peça fabricada', 8], order: ['Encomenda entregue', 5], upg: ['Prédio evoluído', 5], cerco: ['Grub enviado ao Cerco', 5], loot: ['Achado da maré', 3], peixe: ['Peixe', 3], harvest: ['Canteiro colhido', 2], collect: ['Produção coletada', 1], cava: ['Casa cavada', 1] };
-export const PTS_TOCA = { estagio: ['Estágio', 12], bico: ['Bico', 8], treino: ['Treino', 5], peixe: ['Peixe', 3], cava: ['Casa cavada', 1] };
+export const PTS = { dia: ['Contrato do dia', 25], camp: ['Missão da campanha', 15], ralo: ['Andar do Ralo', 10], mare: ['Criatura espantada', 15], exped: ['Expedição recebida', 8], craft: ['Peça fabricada', 8], order: ['Encomenda entregue', 5], upg: ['Prédio evoluído', 5], cerco: ['Grub enviado ao Cerco', 5], loot: ['Achado da maré', 3], peixe: ['Peixe', 3], harvest: ['Canteiro colhido', 2], collect: ['Produção coletada', 1], cava: ['Casa cavada', 1], jogo: ['Jogo vencido', 4] };
+export const PTS_TOCA = { evento: ['Ajuda em evento da ilha', 8], roca: ['Ajuda na Roça Coletiva', 5], turno: ['Turno na ilha', 8], jogo: ['Jogo vencido', 4], estagio: ['Estágio', 12], bico: ['Bico', 8], treino: ['Treino', 5], peixe: ['Peixe', 3], cava: ['Casa cavada', 1] };
 const mon = now => { const d = new Date(now); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 export const tema = k => TEMAS[k % TEMAS.length], fimDe = k => Date.UTC(Math.floor(k / 12), k % 12 + 1, 1);
 export const premio = (i, k) => i === DEG ? { ['i_' + tema(k).t]: 1, selo: 10 } : i % 5 === 0 ? { selo: 3 + i / 5 * 2 } : { grub: 20 + 4 * i }; // i de 1 a 20

@@ -8,9 +8,15 @@ const lista = l => `<ul class="rc">${l.map(([i, n, d]) => `<li>${ico(i)}<span><b
 // Uma batida: n título, d texto, x extra, b botão de avançar. alvo: elemento da tela. chao: ponto do mapa, com toca() no toque.
 // ok(): já aconteceu, segue sozinho. tela: painel que precisa estar aberto e como abrir. pre(): roda uma vez na entrada.
 export const roteiro = c => {
-  const S = () => c.S, sede = () => S().b.find(b => b.t === 'sede'), at = b => () => c.predio(typeof b === 'function' ? b() : b), sala = k => S().b.find(b => b.id === { quarto: 1, cozinha: 2, academia: 3 }[k]);
+  const S = () => c.S, sede = () => S().b.find(b => b.t === 'sede'), at = b => () => c.predio(typeof b === 'function' ? b() : b), sala = k => S().b.find(b => b.id === { quarto: 1, cozinha: 2, academia: 3 }[k] + (S().toca ? 9000 : 0));
   const mostra = (p, n, d, x) => ({ n, d, x, b: 'Continuar', tela: [p, () => c.A.open(p)], alvo: '#panel', ic: p });
   const st = k => S().st[k] || 0, tc = () => net.me.toca, cheio = () => S().b.filter(b => b.acc >= 1 && !b.up).sort((a, b) => b.acc - a.acc)[0];
+  const ajudei = () => { const s = tc().st; return s.roca || s.turno || s.evento; };
+  const fundo = n => [
+    { n: 'Cave 3 casas', d: 'Toque no ponto marcado. Só dá para cavar ao lado de um túnel aberto, e as picaretas voltam com o tempo.', conta: () => [Math.min(3, n()), 3], ok: () => n() >= 3, chave: n, chao: () => c.rocha(), toca: () => c.cava(), sub: 1 },
+    { n: 'Três andares para explorar', d: 'As abas trocam de andar. Aqui também ficam os fósseis e, na cidade, as máquinas que produzem embaixo da terra.', b: 'Continuar', sub: 1, alvo: '#sub' },
+    { n: 'De volta para cima', d: 'Toque em Voltar para cima. Você volta aqui quando quiser, pelo botão Subsolo.', ok: () => c.mode === 'city', sub: 1, alvo: '#sub [data-a="subir"]' },
+  ];
   return {
     blow: {
       kit: [
@@ -49,12 +55,26 @@ export const roteiro = c => {
         mostra('mare', 'Maré tóxica', 'De tempos em tempos o mar sobe e traz uma criatura. Vença no voo para ganhar pérolas.'),
         { ...mostra('mapa', 'Arquipélago', 'Cada BlowFly tem uma ilha. Visite os vizinhos e deixe presentes: os dois ganham.'), pre: () => { } },
         mostra('temporada', 'Temporada e Mercado', 'Jogar já sobe a temporada, que é grátis. Ela, o Mercado e as peças lendárias ficam na Loja.'),
-        { n: 'E ainda tem mais', x: lista([['pa', 'Subsolo', 'abre com a Sede no nível 3'], ['onda', 'Pesca', 'começa quando você coloca um píer'], ['mosca', 'Campanha', 'são 120 missões, com 12 chefes'], ['estrela', 'Guia da cidade', 'fica no canto da tela com a próxima meta']]), b: 'Jogar sozinho', pre: () => c.close() },
+      ],
+      cava: [
+        { n: 'Evolua a Sede', d: 'O subsolo abre com a Sede no nível 2. Toque em Evoluir ou em Concluir.', ok: () => S().sub || st('cava') >= 3, tela: ['predio', () => c.abre(sede())], alvo: () => document.querySelector('#panel [data-a^="skip:"], #panel [data-a^="up:"]') },
+        { n: 'Existe outro mapa embaixo', d: 'Toque em Subsolo. É aqui que ficam os túneis, os fósseis e as máquinas.', ok: () => c.mode === 'sub' || st('cava') >= 3, pre: () => c.close(), alvo: '#dock [data-a="descer"]' },
+        ...fundo(() => st('cava')),
+      ],
+      jogo: [
+        { n: 'Jogos do Chefão', d: 'Toque em Jogos. Tem os que são só seus e os que você joga com os Grubz.', ok: () => st('jogo') || c.panel === 'jogos', pre: () => { c.close(); c.u.jp = 'blow'; }, alvo: '#dock [data-a="open:jogos"]' },
+        { n: 'Argolas no Cano', d: 'Voe por dentro do cano e atravesse as argolas. São 10 níveis em cada jogo.', ok: () => st('jogo'), tela: ['jogos', () => { c.u.jp = 'blow'; c.A.open('jogos'); }], alvo: '#panel [data-a^="jogar:argolas"]' },
+      ],
+      vila: [
+        { n: 'Quem mora na sua ilha', d: 'Toque em Vila. Cada ilha recebe até 7 Grubz, seus ou de outras pessoas.', ok: () => c.panel === 'vila', pre: () => c.close(), alvo: '#dock [data-a="open:vila"]' },
+        { ...mostra('vila', 'Roça coletiva', 'Os Grubz plantam, regam e colhem juntos. A cidade fica com parte da safra.'), alvo: '#panel [data-v="roca"]' },
+        { ...mostra('vila', 'Evento em grupo', 'Uns pedem 2 ou 3 Grubz. Outros só acabam com os Grubz e o Chefão juntos.'), alvo: '#panel [data-v="evento"]' },
+        { n: 'E ainda tem mais', x: lista([['casa', 'Só você constrói', 'Grubz ajudam, mas não mudam o mapa'], ['onda', 'Pesca', 'começa quando você coloca um píer'], ['mosca', 'Campanha', 'são 120 missões, com 12 chefes'], ['estrela', 'Guia da cidade', 'toque em Ir fazer e ele leva você até a meta']]), b: 'Jogar sozinho', pre: () => c.close() },
       ],
     },
     grub: {
       kit: [
-        { n: 'Bem-vindo à Toca', d: 'Seu Grub não precisa de BlowFly para jogar. Esta casa é da sua conta. Vou mostrar tudo, uma coisa de cada vez.', b: 'Vamos lá', pre: () => c.olha(null, 52) },
+        { n: 'Bem-vindo à Toca', d: 'Seu Grub não precisa de BlowFly para jogar. A casa dele é sua e fica na ilha de um BlowFly. Vou mostrar tudo, uma coisa de cada vez.', b: 'Vamos lá', pre: () => c.olha(null, 52) },
         { n: 'Este é o Dormitório', d: 'Ele define quantos Grubz trabalham fora ao mesmo tempo. A Toca ainda ganha Cozinha e Academia.', b: 'Continuar', pre: () => c.olha(sala('quarto'), 30), chao: at(() => sala('quarto')) },
         { n: 'Um kit para começar', d: '$GRUBZ paga tudo na Toca. Selos vêm dos estágios e compram peças raras.', kit: { grub: KIT_TOCA }, b: 'Receber o kit', alvo: '#vis' },
       ],
@@ -78,6 +98,20 @@ export const roteiro = c => {
         { n: 'Peça um estágio', d: 'Aqui seus Grubz trabalham para o dono da cidade. Toque em Estágio.', ok: () => tc().st.estagio || c.panel === 'estagio', pre: () => c.close(), alvo: '#vis [data-a="open:estagio"]' },
         { n: 'Envie um Grub', d: 'Você ganha Selos e experiência, e o dono da cidade ganha recursos.', ok: () => tc().st.estagio, tela: ['estagio', () => c.A.open('estagio')], alvo: '#panel [data-a^="estagio:"]:not(:disabled)' },
         { n: 'De volta para casa', d: 'Quando o estágio acabar, receba pela Toca. Toque em Voltar à Toca.', ok: () => c.away?.toca || net.me.flies.length, pre: () => c.close(), alvo: '#vis [data-a="home"]' },
+      ],
+      cava: [
+        { n: 'Existe outro mapa embaixo', d: 'Toque em Subsolo. Embaixo da Toca tem $GRUBZ, baús e fósseis.', ok: () => c.mode === 'sub' || (tc().st.cava || 0) >= 3, pre: () => c.close(), alvo: '#vis [data-a="descer"]' },
+        ...fundo(() => tc().st.cava || 0),
+      ],
+      jogo: [
+        { n: 'Jogos do Grub', d: 'Toque em Jogos. Tem os que são só do Grub e os que ele joga com a ilha toda.', ok: () => tc().st.jogo || c.panel === 'jogos', pre: () => c.close(), alvo: '#vis [data-a="open:jogos"]' },
+        { n: 'Escorregador do Esgoto', d: 'Desça o cano, desvie e pule. São 10 níveis em cada jogo.', ok: () => tc().st.jogo, tela: ['jogos', () => c.A.open('jogos')], alvo: '#panel [data-a^="jogar:corrida"]' },
+      ],
+      vila: [
+        { n: 'Você mora numa ilha', d: 'Toque em Vila. A cidade é de um dono de BlowFly, e até 7 Grubz moram nela.', ok: () => ajudei() || c.panel === 'vila', pre: () => c.close(), alvo: '#vis [data-a="open:vila"]' },
+        { ...mostra('vila', 'Evento em grupo', 'Uns pedem 2 ou 3 Grubz. Outros só acabam com os Grubz e o Chefão juntos.'), alvo: '#panel [data-v="evento"]', ok: ajudei },
+        { n: 'Ajude na roça coletiva', d: 'Ninguém fecha a safra sozinho. Toque em Mandar um Grub.', ok: ajudei, tela: ['vila', () => c.A.open('vila')], alvo: () => document.querySelector('#panel [data-a^="ajudar:"][data-a$=",roca"]:not(:disabled)') || document.querySelector('#panel [data-a^="turno:"]') },
+        { n: 'E ainda tem mais', x: lista([['rango', 'Minha roça', 'quatro canteiros só seus, na Toca'], ['raio', 'Obras', 'apresse as construções do dono e ganhe $GRUBZ'], ['worm', 'Turno na ilha', 'o Grub trabalha para a cidade'], ['estrela', 'História da Toca', 'toque em Ir fazer e ela leva você até a tarefa']]), b: 'Jogar sozinho', pre: () => c.close() },
       ],
     },
   };
@@ -106,11 +140,11 @@ function apaga() { if (k || !livre) { k = ''; alvo = null; livre = true; $('furo
 // Escolhe a batida da vez. Roda a cada 250 ms e depois de cada ação.
 export function passeio() {
   const g = $('guia'), q = c.track(); if (c.mode !== modo) { modo = c.mode; calma = performance.now(); }
-  const on = q && !q.end && (modo === 'city' || modo === 'edit'); document.body.classList.toggle('tut', !!q); if (!on) { apaga(); if (!q?.end && gh) { gh = ''; g.hidden = true; } return on; }
+  const on = q && !q.end && (modo === 'city' || modo === 'edit' || modo === 'sub'); document.body.classList.toggle('tut', !!q); if (!on) { apaga(); if (!q?.end && gh) { gh = ''; g.hidden = true; } return on; }
   const t = q.k + ':' + q.s.id, l = P[q.k][q.s.id]; if (t !== k || q.i !== i0) { k = t; i0 = q.i; j = 0; chave = null; pago = ''; }
   while (j < l.length && l[j].ok?.()) { j++; chave = null; }
   if (j >= l.length) { livre = true; alvo = null; $('furo').hidden = true; g.hidden = true; gh = ''; if (q.st[0] < q.st[1]) { j = 0; return; } if (pago !== t && performance.now() - calma > (q.s.id === 'voo' ? 2200 : 500)) { pago = t; setTimeout(() => { if (pago === t) pago = ''; }, 5000); c.premio(); } return; }
-  const b = l[j], ch = j + ':' + (b.chave?.() ?? ''); if (!b.edita && modo === 'edit') c.A.done(); if (b.edita && modo !== 'edit') c.A.urban();
+  const b = l[j], ch = j + ':' + (b.chave?.() ?? ''); if (!b.edita && modo === 'edit') c.A.done(); if (b.edita && modo !== 'edit') c.A.urban(); if (b.sub && modo === 'city') c.A.descer(); if (!b.sub && modo === 'sub') c.A.subir();
   document.body.classList.toggle('giro', b.alvo === '#panel');
   if (ch !== chave) { chave = ch; some = performance.now(); if (b.pre) b.pre(); else if (!b.tela && !b.edita && c.panel) c.close(); rola = 1; }
   if (b.tela && c.panel !== b.tela[0]) { b.tela[1](); rola = 1; } b.sempre?.();
@@ -121,7 +155,7 @@ export function passeio() {
 let rola = 0, rf = '', cw = 0, ce = 0;
 // Cola o recorte no alvo e procura um canto livre para o cartão. Roda em todo quadro, porque a câmera se mexe.
 export function mira() {
-  if (!k || (c.mode !== 'city' && c.mode !== 'edit')) return; const b = at(); if (!b) return; const f = $('furo'), g = $('guia'), W = innerWidth, H = innerHeight; let r = null, e = typeof b.alvo === 'function' ? b.alvo() : b.alvo && document.querySelector(b.alvo);
+  if (!k || !['city', 'edit', 'sub'].includes(c.mode)) return; const b = at(); if (!b) return; const f = $('furo'), g = $('guia'), W = innerWidth, H = innerHeight; let r = null, e = typeof b.alvo === 'function' ? b.alvo() : b.alvo && document.querySelector(b.alvo);
   if (e && !e.offsetParent && getComputedStyle(e).position !== 'fixed') e = null;
   if (e) { if (rola) { rola = 0; if (e.closest('.bd') || e.closest('#dock,#bar')) e.scrollIntoView({ block: 'center', inline: 'center' }); } const q = e.getBoundingClientRect(); if (q.width) r = [q.left - 6, q.top - 6, q.width + 12, q.height + 12]; }
   const mapa = !r && b.chao?.(); if (mapa) r = mapa; alvo = r && !mapa ? e : null; if (r) some = performance.now();

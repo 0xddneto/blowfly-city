@@ -16,10 +16,11 @@ import { CONTOS, contoPay, novo, comeca, passo } from './conto.js';
 import { ajustes } from './ajuste.js';
 import { ENFEITES, FESTA_XP, festaCost, festaSelos, festaFalta, monuCost } from './lar.js';
 import { style, hqLevel } from './grid.js';
+import { vila } from './vila.js';
 import { Rule, advance, cityAct, mapHash, light } from './city.js';
 export { Rule };
 const no = m => { throw new Rule(m); };
-export const newDb = () => ({ acc: {}, grub: {}, city: {}, swarm: {}, mkt: {}, meta: { x: { seq: 0 } } });
+export const newDb = () => ({ acc: {}, grub: {}, city: {}, swarm: {}, mkt: {}, ilha: {}, meta: { x: { seq: 0 } } });
 const touch = (db, k, i) => { (db.dirty ||= new Set()).add(k + ':' + i); return db[k][i]; };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const LN = ['Zoinho', 'Pelanca', 'Mucilon'];
@@ -32,15 +33,15 @@ export function roster(db, who, now = Date.now()) {
   const l = who.flies.flatMap(f => LN.map((n, i) => ({ id: `L${f}-${i}`, no: 4000 + f * 3 + i, n, larva: true, fly: f })));
   return [...who.grubz.map(g => ({ id: 'G' + g.id, no: g.no ?? g.id, n: g.n || `Grub #${g.id}`, job: g.job })), ...l].map(g => {
     const r = db.grub[g.id], mine = r?.acc === who.acc, xp = r?.xp || 0; // vendeu: o nível vai junto, o posto não
-    return { ...g, job: g.job ?? traits(g.no).job, xp, lv: level(xp, g.larva), place: mine ? r.place : 'ninho', ref: mine ? r.ref : null, end: mine ? r.end : 0, tired: mine && r.tired > now, till: mine ? r.till : 0 };
+    return { ...g, job: g.job ?? traits(g.no).job, xp, lv: level(xp, g.larva), place: mine ? r.place : 'ninho', ref: mine ? r.ref : null, end: mine ? r.end : 0, tired: mine && r.tired > now, till: mine ? r.till : 0, mora: mine && r.mora || 0, vez: mine && r.vez || 0 };
   });
 }
-const row = (db, who, id) => { const r = db.grub[id]; if (!r) db.grub[id] = { acc: who.acc, xp: 0, place: 'ninho', ref: null, end: 0 }; else if (r.acc !== who.acc) Object.assign(r, { acc: who.acc, place: 'ninho', ref: null, end: 0, tired: 0, till: 0 }); return touch(db, 'grub', id); };
+const row = (db, who, id) => { const r = db.grub[id]; if (!r) db.grub[id] = { acc: who.acc, xp: 0, place: 'ninho', ref: null, end: 0 }; else if (r.acc !== who.acc) Object.assign(r, { acc: who.acc, place: 'ninho', ref: null, end: 0, tired: 0, till: 0, mora: 0, vez: 0 }); return touch(db, 'grub', id); };
 const mineFly = (who, f) => who.flies.includes(+f) ? +f : no('Este BlowFly não está na sua carteira');
 // O Reino sabe onde cada Grub está. A cidade recebe uma cópia para desenhar e somar bônus.
-export const crew = (list, fly) => list.map(g => { const [f, b] = (g.ref || '').split(':'), at = +f === fly; return { ...g, role: g.job, job: g.place === 'predio' && at ? +b : 0, here: g.place === 'ninho' || at && ['predio', 'escolta'].includes(g.place) }; });
+export const crew = (list, fly) => list.map(g => { const [f, b] = (g.ref || '').split(':'), at = +f === fly; return { ...g, role: g.job, job: g.place === 'predio' && at ? +b : 0, here: g.place === 'ninho' && (g.larva || !g.mora || g.mora === +fly) || at && ['predio', 'escolta'].includes(g.place) }; });
 // Traz a cidade até agora com a equipe certa. Chamar antes e depois de mexer em postos: assim cada trecho rende com quem estava lá.
-function settle(db, who, f, now) { const c = db.city[f]; if (!c?.S?.road || c.owner !== who.acc) return null; c.S.grubz = crew(roster(db, who, now), +f); c.S.hive = seatOf(db, who.acc)?.wins || 0; advance(c.S, now); return touch(db, 'city', f); }
+function settle(db, who, f, now) { const c = db.city[f]; if (!c?.S?.road || c.owner !== who.acc) return null; c.S.grubz = crew(roster(db, who, now), +f); c.S.hive = seatOf(db, who.acc)?.wins || 0; c.S.vila = vi.nivel(db, +f); advance(c.S, now); return touch(db, 'city', f); }
 const cityStat = (db, who, f, k) => { const c = db.city[f]; if (c?.S?.st && who.flies.includes(+f)) { c.S.st[k] = (c.S.st[k] || 0) + 1; touch(db, 'city', f); } };
 const seatOf = (db, a) => { const i = db.acc[a]?.swarm; return i ? db.swarm[i] : null; };
 export const month = now => new Date(now).toISOString().slice(0, 7);
@@ -72,6 +73,7 @@ function simula(db, now) { const n = Object.values(db.mkt).filter(l => l.acc ===
 const banca = (db, who, now) => { const d = Math.floor(now / 864e5), a = db.acc[who.acc]; return { l: Object.values(db.mkt).sort((x, y) => x.p - y.p || x.id - y.id).slice(0, 300).map(l => ({ id: l.id, t: l.t, p: l.p, end: l.end, eu: l.acc === who.acc ? 1 : 0, o: l.acc === 'sim' ? 'Simulação' : short(l.acc) })), hoje: a?.mk?.d === d ? a.mk.n : 0, vend: a?.vend || [] }; };
 
 const lendario = (db, who, now) => { const sim = who.acc === 'demo'; if (sim) lendas.simula(db, now); const m = lendas.mes(db, now, sim ? lendas.SIM : 0); if (m.novo) touch(db, 'meta', 'l'); return m; };
+const paraIlha = (db, who, g, f, now) => { if (!g.larva && g.mora !== f && db.city[f]?.owner) vi.mudar(db, who, g.id, f, now); }; // trabalhar na cidade ocupa uma das 7 vagas da ilha
 const ops = {
   me() { },
   temp(db, who, now, { at }) { const t = db.acc[who.acc]?.temp; if (!t || degrau(t) <= t.got) no('Nada para receber ainda'); if (casa(db, who, at) === null) no('Abra a sua cidade primeiro'); const r = recebe(t), f = paga(db, who, r, at); return { temp: r, onde: f }; },
@@ -98,14 +100,15 @@ const ops = {
   },
   post(db, who, now, { id, place, ref, at }) {
     const all = roster(db, who, now), g = all.find(g => g.id === id) || no('Este Grub não está na sua carteira');
-    if (['exped', 'estagio', 'bico'].includes(g.place)) no(now < g.end ? 'Ele está fora' : 'Receba a expedição primeiro');
+    if (['exped', 'estagio', 'bico', 'turno'].includes(g.place)) no(now < g.end ? 'Ele está fora' : 'Receba a expedição primeiro');
     const o = { place, ref: null, end: 0, till: 0, job: g.job }; for (const f of new Set([g.ref, ref].map(r => parseInt(r)))) if (who.flies.includes(f)) settle(db, who, f, now);
-    if (place === 'predio') { const [f, b] = String(ref).split(':').map(Number); mineFly(who, f); if (!Number.isInteger(b) || db.city[f]?.S?.b && !db.city[f].S.b.some(q => q.id === b)) no('Prédio inválido'); o.ref = f + ':' + b; for (const q of all) if (q.id !== id && q.place === 'predio' && q.ref === o.ref) Object.assign(row(db, who, q.id), { place: 'ninho', ref: null }); }
-    else if (place === 'escolta') { o.ref = String(mineFly(who, ref)); for (const q of all) if (q.id !== id && q.place === 'escolta' && q.ref === o.ref) Object.assign(row(db, who, q.id), { place: 'ninho', ref: null }); }
-    else if (place === 'exped') { o.ref = String(mineFly(who, ref)); if (all.filter(q => q.place === 'exped' && q.ref === o.ref).length >= EXPED_MAX) no(`Máximo de ${EXPED_MAX} expedições por cidade`); o.end = now + PACE.exped * 1000; }
+    if (place === 'predio') { const [f, b] = String(ref).split(':').map(Number); mineFly(who, f); if (!Number.isInteger(b) || db.city[f]?.S?.b && !db.city[f].S.b.some(q => q.id === b)) no('Prédio inválido'); paraIlha(db, who, g, f, now); o.ref = f + ':' + b; for (const q of all) if (q.id !== id && q.place === 'predio' && q.ref === o.ref) Object.assign(row(db, who, q.id), { place: 'ninho', ref: null }); }
+    else if (place === 'escolta') { o.ref = String(mineFly(who, ref)); paraIlha(db, who, g, +ref, now); for (const q of all) if (q.id !== id && q.place === 'escolta' && q.ref === o.ref) Object.assign(row(db, who, q.id), { place: 'ninho', ref: null }); }
+    else if (place === 'exped') { o.ref = String(mineFly(who, ref)); if (all.filter(q => q.place === 'exped' && q.ref === o.ref).length >= EXPED_MAX) no(`Máximo de ${EXPED_MAX} expedições por cidade`); paraIlha(db, who, g, +ref, now); o.end = now + PACE.exped * 1000; }
     else if (place === 'estagio') { // Grub ajuda a cidade de outra pessoa: metade do achado fica lá, e o visitante leva experiência e 1 Selo.
       const f = +ref, c = Number.isInteger(f) && db.city[f]; if (!c?.owner) no('Ninguém mora nesta cidade'); if (c.owner === who.acc) no('Estágio é na cidade dos outros'); if (g.larva) no('Larva da casa não faz estágio'); if (c.S.door === 0) no('Esta cidade não está recebendo estagiários');
       if (all.filter(q => q.place === 'estagio').length >= INTERNS) no(`Máximo de ${INTERNS} estágios por dono`); if (Object.values(db.grub).filter(r => r.place === 'estagio' && r.ref === String(f)).length >= INTERNS) no('As vagas desta cidade estão cheias'); o.ref = String(f); o.end = now + PACE.exped * 1000; }
+    else if (place === 'turno') { if (g.larva) no('Larva da casa já mora aqui'); tocaOf(db, who); Object.assign(o, vi.turno.ir(db, who, id, now)); } // farm da ilha: o achado inteiro fica para ela
     else if (place === 'bico') { if (g.larva) no('Larva da casa não faz bico'); const t = tocaOf(db, who); if (all.filter(q => q.place === 'bico').length >= t.m.quarto) no(`O Dormitório só dá conta de ${COMODO.quarto.f(t.m.quarto)}`); o.end = now + (t.st.bico ? PACE.exped : Math.min(PACE.exped, 45)) * 1000; }
     else if (place === 'cerco') { if (!has(FRONT, ref)) no('Frente inválida'); const s = seatOf(db, who.acc) || no('Entre em um enxame primeiro'); if (g.place !== 'cerco' && all.filter(q => q.place === 'cerco').length >= CAP) no(`Cada dono manda até ${CAP} Grubz ao Cerco`); o.ref = ref; o.till = 3; o.end = s.end; o.from = g.place === 'cerco' ? db.grub[id].from : now; } // trocar de frente não perde a vez
     else if (place === 'guerra') { const w = db.meta.w, t = +ref; if (!Number.isInteger(t) || !TERR[t]) no('Território inválido'); const s = seatOf(db, who.acc) || no('Entre em um enxame primeiro'); if (!w?.on) no('A Guerra Geral ainda não começou'); if (!w.sw[s.id]?.mem.includes(who.acc)) no('Você entra na próxima guerra'); if (g.place !== 'guerra' && all.filter(q => q.place === 'guerra').length >= WCAP) no(`Cada dono manda até ${WCAP} Grubz à guerra`); o.ref = String(t); o.end = w.fim; }
@@ -113,9 +116,10 @@ const ops = {
     Object.assign(row(db, who, id), o); if (place === 'predio' || place === 'escolta') cityStat(db, who, parseInt(ref), 'posto'); if (place === 'cerco' && g.place !== 'cerco') cityStat(db, who, at, 'cerco'); if (place === 'estagio' && db.acc[who.acc]?.toca) tick1(tocaOf(db, who), 'estagio');
   },
   claim(db, who, now, { id }) {
-    const g = roster(db, who, now).find(g => g.id === id); if (!g || !['exped', 'estagio', 'bico'].includes(g.place)) no('Nenhuma expedição para receber'); if (now < g.end) no('Ele ainda não voltou'); const t = who.grubz.length ? db.acc[who.acc]?.toca : null, xp = g.xp + xpGain(t?.m.academia || 0);
+    const g = roster(db, who, now).find(g => g.id === id); if (!g || !['exped', 'estagio', 'bico', 'turno'].includes(g.place)) no('Nenhuma expedição para receber'); if (now < g.end) no('Ele ainda não voltou'); const t = who.grubz.length ? db.acc[who.acc]?.toca : null, xp = g.xp + xpGain(t?.m.academia || 0);
     if (g.place === 'bico') { const v = bicoPay(g.lv, t?.m.cozinha || 0); Object.assign(row(db, who, id), { place: 'ninho', ref: null, end: 0, xp }); const q = tocaOf(db, who); q.grub += v; tick1(q, 'bico'); return { toca: v }; }
     const f = +g.ref, r = ROLE[g.job].r(g.lv);
+    if (g.place === 'turno') { const v = vi.turno.paga(g.lv), q = tocaOf(db, who), own = db.city[f]?.owner === who.acc; Object.assign(row(db, who, id), { place: 'ninho', ref: null, end: 0, xp }); q.grub += v; tick1(q, 'turno'); if (db.city[f]?.S?.res) { if (own) { for (const k in r) db.city[f].S.res[k] = (db.city[f].S.res[k] || 0) + r[k]; touch(db, 'city', f); } else give(db, f, r, { k: 'turno', n: short(who.acc) }); } vi.turno.fim(db, f); return { turno: f, toca: v, leva: r }; }
     if (g.place === 'estagio') { const c = db.city[f]; Object.assign(row(db, who, id), { place: 'ninho', ref: null, end: 0, xp }); accOf(db, who.acc).selos++; const v = t ? internPay(g.lv) : 0; if (t) t.grub += v; if (c?.owner) { for (const k in r) r[k] = Math.ceil(r[k] / 2); give(db, f, r, { k: 'estagio', n: short(who.acc) }); } return { selo: 1, fly: f, toca: v }; }
     Object.assign(row(db, who, id), { place: 'ninho', ref: null, end: 0, xp }); const c = db.city[f]; if (c?.S?.res) { for (const k in r) c.S.res[k] = (c.S.res[k] || 0) + r[k]; touch(db, 'city', f); } cityStat(db, who, f, 'exped'); return { gain: r, fly: f };
   },
@@ -173,9 +177,11 @@ const ops = {
   // Baú da conta para a mochila da cidade. Só ida: depois disso a peça pertence à cidade.
   send(db, who, now, { t, fly }) { const f = mineFly(who, fly), a = accOf(db, who.acc); if (typeof t !== 'string' || !has(a.chest, t) || !(a.chest[t] > 0)) no('Este item não está no baú'); a.chest[t]--; const g = { ['i_' + t]: 1 }, c = db.city[f]; if (c?.S?.res) { c.S.res['i_' + t] = (c.S.res['i_' + t] || 0) + 1; touch(db, 'city', f); } return { gain: g, fly: f }; },
 };
+const vi = vila({ no, touch, row, roster, accOf, tocaOf, give, paga, short: a => short(a) }); Object.assign(ops, vi.ops);
+export const vilaSim = (db, who, f, now) => vi.simula(db, who, f, now);
 // Entrega algo a uma cidade e deixa um recado para o dono ver quando abrir.
 function give(db, f, r, note) { const S = touch(db, 'city', f).S; for (const k in r) S.res[k] = (S.res[k] || 0) + r[k]; (S.mail ||= []).unshift({ ...note, r }); S.mail.length = Math.min(12, S.mail.length); }
-export function act(db, who, now, op, args = {}) { tick(db, now); if (!has(ops, op)) no('Ação inválida'); season(db, who, now); const out = ops[op](db, who, now, args || {}) || {}; return { ...out, me: view(db, who, now) }; }
+export function act(db, who, now, op, args = {}) { tick(db, now); if (!has(ops, op)) no('Ação inválida'); season(db, who, now); vi.ops.chegar(db, who, now); const out = ops[op](db, who, now, args || {}) || {}; return { ...out, me: view(db, who, now) }; }
 
 // ---- Cerco ----
 function siege(s, now) { s.cyc++; const n = s.members.filter(m => m.from <= s.cyc).length; s.turn = 1; s.hp = s.max = Math.round(12 * Math.max(1, n) * 1.12 ** (s.stage - 1)); s.end = now + PACE.turn * 1000; s.part = {}; }
@@ -207,7 +213,7 @@ function turn(db, s) {
 const short = a => a.startsWith('0x') ? a.slice(0, 6) + '…' + a.slice(-4) : a;
 // NFT que mudou de dono sai do posto na hora. owner(tipo, número) devolve o endereço atual.
 export function prune(db, owner) {
-  for (const id of Object.keys(db.grub)) { const r = db.grub[id]; if (r.place === 'ninho') continue; const o = id[0] === 'L' ? owner('fly', +id.slice(1).split('-')[0]) : owner('grub', +id.slice(1)); if (o !== r.acc) Object.assign(touch(db, 'grub', id), { place: 'ninho', ref: null, end: 0, till: 0 }); }
+  for (const id of Object.keys(db.grub)) { const r = db.grub[id]; if (r.place === 'ninho' && !r.mora) continue; const o = id[0] === 'L' ? owner('fly', +id.slice(1).split('-')[0]) : owner('grub', +id.slice(1)); if (o !== r.acc) Object.assign(touch(db, 'grub', id), { place: 'ninho', ref: null, end: 0, till: 0, mora: 0 }); }
   for (const f of Object.keys(db.city)) if (db.city[f].owner && owner('fly', +f) !== db.city[f].owner) touch(db, 'city', f).owner = null;
   for (const l of Object.values(db.mkt || {})) if (l.fly && db.city[l.fly]?.owner !== l.acc) peca(db, l); // cidade vendida: a peça anunciada volta para a mochila dela
 }
@@ -215,7 +221,7 @@ export function view(db, who, now) {
   season(db, who, now);
   const a = db.acc[who.acc] || { selos: 0, chest: {}, swarm: null }, s = seatOf(db, who.acc); let sw = null;
   if (s) { const f = forces(db, s, true), cnt = {}; for (const i of f.used) cnt[db.grub[i].acc] = (cnt[db.grub[i].acc] || 0) + 1; sw = { id: s.id, name: s.name, code: s.code, sim: !!s.sim, wins: s.wins, stage: s.stage, turn: s.turn, hp: s.hp, max: s.max, end: s.end, wait: !s.members.some(m => m.a === who.acc && m.from <= s.cyc), p: f.p, dmg: f.dmg, tired: f.tired, log: s.log, members: s.members.map(m => ({ n: m.a === who.acc ? 'Você' : short(m.a), g: cnt[m.a] || 0, mo: db.acc[m.a]?.toca?.monu || 0, wait: m.from > s.cyc })) }; }
-  return { acc: short(who.acc), now, aj: ajustes(), temp: tempView(db.acc[who.acc]?.temp), tfim: db.acc[who.acc]?.tfim || null, selos: a.selos, chest: a.chest, toca: who.grubz.length ? a.toca || newToca() : null, gifts: a.gift?.d === Math.floor(now / 864e5) ? a.gift.l : [], pace: PACE.id, flies: who.flies.map(f => { const c = db.city[f]; return { id: f, L: c?.owner === who.acc ? c.S?.b.find(b => b.t === 'sede')?.L || 1 : 0, open: c?.owner === who.acc }; }), grubz: roster(db, who, now), swarm: sw, war: warView(db, who.acc, now, jobOf),
+  return { acc: short(who.acc), now, aj: ajustes(), temp: tempView(db.acc[who.acc]?.temp), tfim: db.acc[who.acc]?.tfim || null, selos: a.selos, chest: a.chest, toca: who.grubz.length ? a.toca || newToca() : null, gifts: a.gift?.d === Math.floor(now / 864e5) ? a.gift.l : [], pace: PACE.id, flies: who.flies.map(f => { const c = db.city[f]; return { id: f, L: c?.owner === who.acc ? c.S?.b.find(b => b.t === 'sede')?.L || 1 : 0, open: c?.owner === who.acc }; }), grubz: roster(db, who, now), vila: vi.vistas(db, who, now), jogos: a.jogos || {}, jf: a.jf || null, swarm: sw, war: warView(db, who.acc, now, jobOf),
     rank: Object.values(db.swarm).filter(s => s.m === month(now)).sort((x, y) => y.score - x.score).slice(0, 10).map(s => ({ n: s.name, v: Math.round(s.score), me: s.id === a.swarm })) };
 }
 
@@ -244,7 +250,7 @@ export const snapCity = (db, who, now, fly) => { const c = settle(db, who, +fly,
 export function world(db, flies) { return flies.map(([f, a]) => { const c = db.city[f], s = c?.owner === a && a ? c.S : null, sw = a && db.acc[a]?.swarm; return { f, o: a ? short(a) : '', L: s ? hqLevel(s) : 0, r: s?.rank || 0, e: s ? style(s) : 0, sea: s?.sea || 1, door: s ? s.door ?? 1 : 0, sw: sw ? db.swarm[sw]?.name : '' }; }); }
 export function visit(db, who, now, fly) {
   const f = +fly, c = Number.isInteger(f) && db.city[f]; if (!c?.owner) no('Ninguém abriu esta cidade ainda'); if (c.owner === who.acc) no('Esta cidade é sua'); const { mail, st, tut, orders, fly: _, acel, sub: _s, ...S } = c.S;
-  const grubz = Object.entries(db.grub).filter(([, r]) => r.acc === c.owner && ['predio', 'escolta'].includes(r.place) && parseInt(r.ref) === f).map(([id, r]) => { const no = id[0] === 'L' ? 4000 + +id.slice(1).split('-')[0] * 3 + +id.split('-')[1] : +id.slice(1); return { id, no, n: 'Morador', role: r.job ?? 0, job: 0, here: true, place: r.place }; });
+  const grubz = Object.entries(db.grub).filter(([id, r]) => r.mora === f && r.place === 'ninho' || r.acc === c.owner && ['predio', 'escolta'].includes(r.place) && parseInt(r.ref) === f).map(([id, r]) => { const no = id[0] === 'L' ? 4000 + +id.slice(1).split('-')[0] * 3 + +id.split('-')[1] : +id.slice(1); return { id, no, n: 'Morador', role: r.job ?? 0, job: 0, here: true, place: r.place }; });
   const a = db.acc[who.acc], d = Math.floor(now / 864e5); return { owner: short(c.owner), gift: !(a?.gift?.d === d && a.gift.l.includes(f)), S: { ...S, res: {}, st: {}, orders: [], mi: 0, grubz } };
 }
 // Enxame simulado da demonstração: quatro aliados de mentira, sempre marcados como simulação.

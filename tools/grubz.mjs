@@ -1,6 +1,6 @@
-// Gera a planilha da coleção Grubz: 3.000 combinações com raridade e aviso de repetidas, e os metadados no formato da OpenSea.
+// Gera a planilha da coleção Grubz: 3.333 combinações com raridade e aviso de repetidas, e os metadados no formato da OpenSea.
 // Uso: npm run grubz            (só a tabela de raridade)
-//      npm run grubz -- saida   (grava saida/1.json ... saida/3000.json e saida/raridade.csv)
+//      npm run grubz -- saida   (grava saida/1.json ... saida/3333.json e saida/raridade.csv)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { traits, TRAITS, JOBS } from '../src/traits.js';
 import { GRUBZ } from '../src/collections.js';

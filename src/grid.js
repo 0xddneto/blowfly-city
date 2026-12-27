@@ -233,6 +233,7 @@ export function bonus(S, b, now = Date.now(), net = network(S), fl = flow(S), ex
   const g = S.grubz.find(g => g.job === b.id);
   if (g) { const lv = g.lv || 1, ok = ROLE[g.role ?? traits(g.no).job].work.includes(b.t); o.push([ok ? 'Grub no ofício certo' : 'Grub trabalhando', (ok ? .3 : .2) + .02 * (lv - 1) + .02 * (S.b.find(e => e.t === 'college')?.L || 0)]); }
   if (S.hive) o.push(['Colmeia do enxame', Math.min(.1, S.hive * .01)]);
+  if (S.vila) o.push(['Vila dos Grubz', Math.min(.1, S.vila * .01)]);
   const e = style(S); if (e) o.push(['Estilo do distrito', Math.min(.6, e / 900)]);
   if (S.overtime > now) o.push(['Hora Extra', 1]);
   if (S.tide?.on && !S.tide.on.won && now < S.tide.on.end) o.push([`${BEAST[S.tide.on.v].n} na costa`, TIDE_BAD]);

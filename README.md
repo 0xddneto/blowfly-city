@@ -28,7 +28,7 @@ Rode `npm install` e `npm run build`, depois abra `dist/index.html` no Chrome ou
     npm test
     npm start        # http://localhost:8190
     npm run dev      # porta 8191, donos de mentira e carteiras descartáveis (RITMO=final muda os tempos)
-    npm run grubz    # tabela de raridade da coleção Grubz; com -- metadados, grava os 3.000 arquivos
+    npm run grubz    # tabela de raridade da coleção Grubz; com -- metadados, grava os 3.333 arquivos
 
 Variáveis do servidor: `PORT`, `HOST`, `ORIGINS`, `RPC_URL`, `DATA_DIR`, `DB_FILE`, `GRUBZ_CONTRACT`, `RITMO` (demo ou final), `VALORES` (tabela de ajustes, padrão `data/valores.json`), `PROXIES`, `WC_PROJECT_ID`. Para publicar, siga `HOSPEDAGEM.md`. O banco fica em `data/jogo.db`.
 

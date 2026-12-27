@@ -2,7 +2,7 @@
 // O mapa nasce da semente, então guardar um andar custa 144 letras: 1 é cavado, 0 é terra.
 import { rng } from './state.js';
 import { PACE } from './pace.js';
-export const CN = 12, PICKS = 8, SEDE_SUB = 3, STMAX = 3, PERFLOOR = 6;
+export const CN = 12, PICKS = 8, SEDE_SUB = 2, STMAX = 3, PERFLOOR = 6;
 export const ANDAR = [
   { n: 'Raízes', d: 'Terra fofa e raiz que bebe gosma.' },
   { n: 'Cristal', d: 'Pedra dura. Cada andar mais fundo rende mais.' },

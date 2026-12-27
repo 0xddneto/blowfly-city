@@ -9,17 +9,23 @@ export const BLOW = [
   { id: 'larva', n: 'Dê trabalho a uma Larva', p: n('posto'), r: { grub: 30, rango: 40 } },
   { id: 'voo', n: 'Asas novas', p: n('camp'), r: { grub: 50, muta: 4 } },
   { id: 'enfeite', n: 'Deixe com a sua cara', p: n('deco'), r: { grub: 60, i_jukebox: 1 } },
+  { id: 'cava', n: 'Desça ao subsolo', p: n('cava', 3), r: { grub: 40, gosma: 60 } },
+  { id: 'jogo', n: 'Jogue com o Chefão', p: n('jogo'), r: { grub: 40, muta: 2 } },
+  { id: 'vila', n: 'Conheça a Vila dos Grubz', p: free, r: { grub: 40 } },
 ];
 export const GRUB = [
   { id: 'kit', n: 'Bem-vindo à Toca', p: free, r: { grub: KIT_TOCA } },
   { id: 'cresce', n: 'Treine um Grub', p: any('treino', 'comodo'), r: { grub: 30 } },
   { id: 'bico', n: 'Primeiro bico', p: n('bico'), r: { grub: 30 } },
   { id: 'estagio', n: 'Estágio na cidade grande', p: n('estagio'), r: { grub: 40, selo: 2 } },
+  { id: 'cava', n: 'Cave embaixo da Toca', p: n('cava', 3), r: { grub: 30 } },
+  { id: 'jogo', n: 'Jogue com o seu Grub', p: n('jogo'), r: { grub: 40 } },
+  { id: 'vila', n: 'Ajude a sua ilha', p: any('roca', 'turno', 'evento'), r: { grub: 40, selo: 1 } },
 ];
 // O que cada um faz no jogo, para a tela "Como jogar".
 export const CAN = {
-  blow: ['Manda numa ilha inteira: ruas, córregos, prédios e cosméticos', 'Voa com o Chefão: campanha, contratos do dia e maré', 'Ganha $GRUBZ e recursos da própria cidade', 'Recebe visitas, presentes e estagiários', 'Mistura venenos, monta conjuntos, cria bichos e pesca no píer', 'Cava o subsolo da ilha e constrói lá embaixo', 'Entra num enxame com as 3 Larvas da casa e disputa a Guerra Geral do mês', 'Sobe a trilha gratuita da temporada e troca peças no Mercado'],
-  grub: ['Vive a história da Toca, com 18 episódios', 'Tem uma Toca com 3 cômodos para melhorar', 'Enfeita a Toca, dá festas e ergue um Monumento sem nível máximo', 'Treina os vermes: o nível fica na NFT', 'Ganha $GRUBZ em bicos e Selos em estágios', 'Pesca no píer da Toca, com um mar diferente a cada dia', 'Cava embaixo da Toca atrás de $GRUBZ e fósseis', 'Visita as cidades dos donos de BlowFly', 'Entra num enxame, luta no Cerco e na Guerra Geral do mês', 'Sobe a trilha gratuita da temporada e vende peças do baú no Mercado'],
+  blow: ['Manda numa ilha inteira: só o dono constrói ruas, córregos, prédios e cosméticos', 'Recebe até 7 Grubz, que moram na ilha e ajudam a cidade a crescer', 'Joga 4 jogos só do Chefão e 2 em dupla com os Grubz', 'Voa com o Chefão: campanha, contratos do dia e maré', 'Ganha $GRUBZ e recursos da própria cidade', 'Recebe visitas, presentes e estagiários', 'Mistura venenos, monta conjuntos, cria bichos e pesca no píer', 'Cava o subsolo da ilha e constrói lá embaixo', 'Entra num enxame com as 3 Larvas da casa e disputa a Guerra Geral do mês', 'Sobe a trilha gratuita da temporada e troca peças no Mercado'],
+  grub: ['Mora na ilha de um BlowFly, com até 7 Grubz por ilha', 'Joga 4 jogos só do Grub e 4 em grupo', 'Planta na roça própria e na roça coletiva da ilha', 'Luta em eventos que pedem 2 ou 3 Grubz, ou Grubz e o Chefão', 'Apressa as obras do dono e faz turnos para a cidade', 'Vive a história da Toca, com 18 episódios', 'Tem uma Toca com 3 cômodos para melhorar', 'Enfeita a Toca, dá festas e ergue um Monumento sem nível máximo', 'Treina os vermes: o nível fica na NFT', 'Ganha $GRUBZ em bicos e Selos em estágios', 'Pesca no píer da Toca, com um mar diferente a cada dia', 'Cava embaixo da Toca atrás de $GRUBZ e fósseis', 'Visita as cidades dos donos de BlowFly', 'Entra num enxame, luta no Cerco e na Guerra Geral do mês', 'Sobe a trilha gratuita da temporada e vende peças do baú no Mercado'],
 };
 // ---- Toca ----
 export const COMODO = {
