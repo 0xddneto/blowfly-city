@@ -179,3 +179,5 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 @media(max-width:760px) and (orientation:portrait){.jogo #hud .t{left:12px;right:12px;text-align:center}.jogo #hud .kd{bottom:230px}}
 #panel .tabs.tl{display:flex;flex-wrap:wrap}#panel .tabs.tl .tab{flex:1 1 auto}
 #hud:has(.fj) .say,#hud:has(.fj) .stick,#hud:has(.fj) .ab,#hud:has(.fj) .kd,#hud:has(.fj) .kb{display:none}
+#panel .bd{overscroll-behavior:contain}#panel button{touch-action:manipulation}html,body{overscroll-behavior:none}.rol{display:none}
+@media(pointer:coarse){#panel .bd{scrollbar-width:none;padding-right:26px}#panel .bd::-webkit-scrollbar{display:none}.rol:not([hidden]){display:block;position:absolute;right:0;width:26px;touch-action:none;z-index:2}.rol b{position:absolute;right:6px;top:0;width:8px;border-radius:8px;background:var(--mut)}.rol:active b{background:var(--ac);width:12px;right:4px}}
