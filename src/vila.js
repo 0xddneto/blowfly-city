@@ -7,6 +7,7 @@ import { rng } from './state.js';
 import { traits } from './traits.js';
 import { level } from './roles.js';
 import { newToca, internPay } from './guide.js';
+import { chat } from './chat.js';
 import { JOGOS, JFOL, NIVEIS, jogoPay, novoPay, seloPay, aberto } from './jogos.js';
 export const VAGAS = 7, OCIOSO = 14 * 864e5, VMAX = 10, CHEFE = 'C';
 export const nivel = xp => Math.min(VMAX, Math.floor((Math.sqrt(1 + 8 * (xp || 0) / 60) - 1) / 2)), xpNivel = l => 30 * l * (l + 1);
@@ -36,7 +37,7 @@ export function vila(H) {
   function mudar(db, who, id, f, now) {
     const r = row(db, who, id); if (r.mora === f) return; const c = db.city[f]; if (!c?.owner) no('Ninguém mora nesta cidade'); if (c.owner !== who.acc && c.S.door === 0) no('Esta ilha está fechada para novos moradores');
     if (total(db, f) >= VAGAS) { const v = moradores(db, f).filter(i => i !== id && now - (db.grub[i].viu || 0) > OCIOSO && db.grub[i].place === 'ninho')[0]; if (!v) no(`Esta ilha já tem ${VAGAS} Grubz`); touch(db, 'grub', v).mora = 0; }
-    if (['predio', 'escolta'].includes(r.place)) Object.assign(r, { place: 'ninho', ref: null, end: 0 }); r.mora = f; r.viu = now;
+    if (['predio', 'escolta'].includes(r.place)) Object.assign(r, { place: 'ninho', ref: null, end: 0 }); r.mora = f; r.viu = now; r.desde = now;
   }
   const meu = (db, who, now, id) => { const g = roster(db, who, now).find(g => g.id === id); if (!g || g.larva) no('Este Grub não está na sua carteira'); return g; };
   const mora = (db, id) => db.grub[id]?.mora || no('Este Grub ainda não mora em nenhuma ilha');
@@ -55,7 +56,9 @@ export function vila(H) {
     if (soma(E.q) < D.g || E.c < D.c) return v; E.ok = 1; for (const id in E.q) pagaGrub(db, id, EV_PAGA, EV_SELO); if (db.city[f]?.S?.res) give(db, f, { ...EV_ILHA, ...(E.c ? EV_CHEFE : {}) }, { k: 'evento', n: '' }); xp(I, 40); I.log.unshift({ k: 'evento', v: k }); return v;
   }
   const fol = (a, now) => { const F = a.jf ||= { n: JFOL, at: now }, q = PACE.folego * 1000; if (F.n >= JFOL) F.at = now; while (F.n < JFOL && now - F.at >= q) { F.n++; F.at += q; } return F; };
+  const papo = chat({ no, touch });
   const ops = {
+    ...papo.ops,
     // Escolher onde morar. Sem ilha indicada, o jogo procura: primeiro as da própria conta, depois a que tem menos moradores.
     morar(db, who, now, { id, f }) {
       const g = meu(db, who, now, id); if (['exped', 'estagio', 'bico', 'turno'].includes(g.place)) no('Ele está fora'); f = +f; if (!Number.isInteger(f) || f < 1) no('Ilha inválida'); mudar(db, who, id, f, now); return { mora: f };
@@ -98,7 +101,7 @@ export function vila(H) {
     const I = ler(db, f), c = db.city[f], own = who.flies.includes(f), e = evAgora(f, now), E = evDe(I, e), D = EVENTOS[E.k], R = I.roca, mine = new Set(who.grubz.map(g => 'G' + g.id)), nomes = new Map(who.grubz.map(g => ['G' + g.id, g.n]));
     const gente = [...moradores(db, f).map(id => { const r = db.grub[id]; return { id, no: numG(id), n: nomes.get(id) || `Grub #${numG(id)}`, lv: level(r.xp), eu: mine.has(id) && r.acc === who.acc ? 1 : 0, place: r.place, vez: r.vez || 0 }; }), ...(I.sim || []).map(s => ({ ...s, lv: 2, sim: 1, place: 'ninho' }))];
     const ups = I.sim?.length && I.obra ? [I.obra].map(o => ({ b: o.b, t: o.t, L: o.L, end: o.end, total: o.total, aj: o.aj || [] })) : (c?.S?.b || []).filter(b => b.up).map(b => ({ b: b.id, t: b.t, L: b.L, end: b.up.end, total: b.up.total, aj: b.up.aj || [] }));
-    return { f, dono: own ? 'Você' : I.sim?.length || !c?.owner ? 'Simulação' : short(c.owner), eu: own ? 1 : 0, porta: c?.S?.door ?? 1, lv: nivel(I.xp), xp: I.xp, nx: xpNivel(nivel(I.xp) + 1), gente, roca: { n: R.n, e: R.e, p: soma(R.q), q: R.q, tot: R.tot, ate: R.ate }, ev: { k: E.k, on: e.on ? 1 : 0, end: e.end, prox: e.prox, q: E.q, p: Math.min(D.g, soma(E.q)), c: E.c, ok: E.ok }, obras: ups, log: I.log };
+    return { f, dono: own ? 'Você' : I.sim?.length || !c?.owner ? 'Simulação' : short(c.owner), eu: own ? 1 : 0, porta: c?.S?.door ?? 1, lv: nivel(I.xp), xp: I.xp, nx: xpNivel(nivel(I.xp) + 1), gente, roca: { n: R.n, e: R.e, p: soma(R.q), q: R.q, tot: R.tot, ate: R.ate }, ev: { k: E.k, on: e.on ? 1 : 0, end: e.end, prox: e.prox, q: E.q, p: Math.min(D.g, soma(E.q)), c: E.c, ok: E.ok }, obras: ups, log: I.log, papo: papo.ult(db, who, f) };
   }
   // Ilhas que interessam a esta conta: onde os Grubz moram e as cidades abertas.
   function vistas(db, who, now) { const fs = new Set(); for (const g of who.grubz) { const r = db.grub['G' + g.id]; if (r?.acc === who.acc && r.mora) fs.add(r.mora); } for (const f of who.flies) if (db.city[f]?.owner === who.acc) fs.add(+f); return Object.fromEntries([...fs].slice(0, 12).map(f => [f, vista(db, who, f, now)])); }
@@ -106,7 +109,7 @@ export function vila(H) {
   function simula(db, who, f, now) {
     const I = ilha(db, f), r = rng(f * 31 + 7), meus = moradores(db, f), dono = who.flies.includes(f); if (!I.sim) { I.xp = dono ? 0 : 130; I.sim = Array.from({ length: Math.max(2, 5 - meus.length) }, (_, i) => ({ id: 'S' + f + '-' + i, no: 1 + Math.floor(r() * 3332), n: SIMN[(f + i) % SIMN.length] })); }
     while (I.sim.length && meus.length + I.sim.length > VAGAS) I.sim.pop(); if (!dono) { I.lv ||= {}; const o = I.obra; if (!o || now > o.end) { if (o) I.lv[o.b] = Math.min(10, o.L + 1); const l = I.obs || [], n = I.on = (I.on || 0) + 1, q = l[n * 3 % (l.length || 1)]; I.obra = q ? { b: q[0], t: q[1], L: I.lv[q[0]] || q[2], end: now + 15e4, total: 15e4, aj: [] } : null; } }
-    if ((I.st || 0) > now) return; I.st = now + 8000; const E = evento(db, f, now), D = EVENTOS[E.k], tem = who.grubz.some(g => db.grub['G' + g.id]?.mora === f), feito = (q) => I.sim.reduce((a, s) => a + (q[s.id] || 0), 0), s = I.sim[(I.sn = (I.sn || 0) + 1) % I.sim.length]; if (!s) return;
+    papo.sim(db, who, f, now, I); if ((I.st || 0) > now) return; I.st = now + 8000; const E = evento(db, f, now), D = EVENTOS[E.k], tem = who.grubz.some(g => db.grub['G' + g.id]?.mora === f), feito = (q) => I.sim.reduce((a, s) => a + (q[s.id] || 0), 0), s = I.sim[(I.sn = (I.sn || 0) + 1) % I.sim.length]; if (!s) return;
     if (!tem || feito(I.roca.q) < META / 2) soma1(db, f, 'roca', s.id, 5, now); if (!E.ok && (!tem || feito(E.q) < D.g - D.t)) soma1(db, f, E.k, s.id, 10, now); if (!dono && D.c && soma(E.q) >= D.g / 2 && E.c < D.c) soma1(db, f, E.k, CHEFE, 10, now);
   }
   return { ops, mudar, turno, vistas, simula, nivel: (db, f) => nivel(db.ilha?.[f]?.xp) };

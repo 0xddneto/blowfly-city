@@ -1,4 +1,5 @@
 // API do jogo: login por assinatura, contas, cidades e ações coletivas.
+import { GIFS } from '../src/chat.js';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
@@ -13,6 +14,7 @@ import { CHAIN, GRUBZ } from '../src/collections.js';
 const HI = { pt: 'Entrar no BlowFly City. Esta assinatura não move NFTs nem gasta nada.', en: 'Sign in to BlowFly City. This signature does not move NFTs or spend anything.', es: 'Entrar a BlowFly City. Esta firma no mueve NFT ni gasta nada.' };
 // Arquivos de instalação no celular: só estes nomes, nunca um caminho vindo de fora.
 const WEB = Object.assign(Object.create(null), { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript; charset=utf-8', '/icone-180.png': 'image/png', '/icone-192.png': 'image/png', '/icone-512.png': 'image/png', '/icone-borda.png': 'image/png' });
+for (const g of GIFS) WEB[`/gifs/${g}.gif`] = 'image/gif';
 const page = new URL('../dist/index.html', import.meta.url), wcFile = new URL('../dist/wc.js', import.meta.url), hash = t => createHash('sha256').update(t).digest('hex');
 // proxies: quantos servidores confiáveis ficam na frente (Caddy = 1). wc: Project ID do WalletConnect, opcional.
 export function createApp({ store, chain, origins, extra = null, proxies = 0, wc = '', valores = null }) {

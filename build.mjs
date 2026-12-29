@@ -14,6 +14,7 @@ const D = process.env.SAIDA || 'dist'; // SAIDA=pasta gera uma versão de teste 
 mkdirSync(D, { recursive: true });
 writeFileSync(D + '/index.html', html);
 for (const f of readdirSync('src/web')) copyFileSync('src/web/' + f, D + '/' + f); // ícones, instalação e abertura sem internet
+mkdirSync(D + '/gifs', { recursive: true }); for (const f of readdirSync('assets/gifs')) copyFileSync('assets/gifs/' + f, D + '/gifs/' + f); // GIFs do chat, feitos por tools/gifs.mjs
 console.log('dist/index.html', (html.length / 1e6).toFixed(2) + ' MB');
 
 // WalletConnect fica em arquivo à parte: só é baixado por quem clica no botão, e só existe se o servidor tiver WC_PROJECT_ID.

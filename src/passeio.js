@@ -11,6 +11,7 @@ export const roteiro = c => {
   const S = () => c.S, sede = () => S().b.find(b => b.t === 'sede'), at = b => () => c.predio(typeof b === 'function' ? b() : b), sala = k => S().b.find(b => b.id === { quarto: 1, cozinha: 2, academia: 3 }[k] + (S().toca ? 9000 : 0));
   const mostra = (p, n, d, x) => ({ n, d, x, b: 'Continuar', tela: [p, () => c.A.open(p)], alvo: '#panel', ic: p });
   const st = k => S().st[k] || 0, tc = () => net.me.toca, cheio = () => S().b.filter(b => b.acc >= 1 && !b.up).sort((a, b) => b.acc - a.acc)[0];
+  const livre = () => net.me.grubz.some(g => !g.larva && g.place === 'ninho');
   const ajudei = () => { const s = tc().st; return s.roca || s.turno || s.evento; };
   const fundo = n => [
     { n: 'Cave 3 casas', d: 'Toque no ponto marcado. Só dá para cavar ao lado de um túnel aberto, e as picaretas voltam com o tempo.', conta: () => [Math.min(3, n()), 3], ok: () => n() >= 3, chave: n, chao: () => c.rocha(), toca: () => c.cava(), sub: 1 },
@@ -69,6 +70,9 @@ export const roteiro = c => {
         { n: 'Quem mora na sua ilha', d: 'Toque em Vila. Cada ilha recebe até 7 Grubz, seus ou de outras pessoas.', ok: () => c.panel === 'vila', pre: () => c.close(), alvo: '#dock [data-a="open:vila"]' },
         { ...mostra('vila', 'Roça coletiva', 'Os Grubz plantam, regam e colhem juntos. A cidade fica com parte da safra.'), alvo: '#panel [data-v="roca"]' },
         { ...mostra('vila', 'Evento em grupo', 'Uns pedem 2 ou 3 Grubz. Outros só acabam com os Grubz e o Chefão juntos.'), alvo: '#panel [data-v="evento"]' },
+        { n: 'Chat da ilha', d: 'Toque no balão de conversa. Só quem mora na ilha entra, e você é o moderador.', ok: () => c.panel === 'chat', pre: () => c.close(), alvo: '#side [data-a="open:chat"]' },
+        { ...mostra('chat', 'Converse com a ilha', 'Mande texto, emoji ou GIF. Toque numa mensagem para apagar ou silenciar quem escreveu.'), alvo: '#panel .cx' },
+        mostra('turma', 'Minha turma', 'Tem mais de um NFT na carteira? Aqui você troca de personagem na hora e recebe de todos de uma vez.'),
         { n: 'E ainda tem mais', x: lista([['casa', 'Só você constrói', 'Grubz ajudam, mas não mudam o mapa'], ['onda', 'Pesca', 'começa quando você coloca um píer'], ['mosca', 'Campanha', 'são 120 missões, com 12 chefes'], ['estrela', 'Guia da cidade', 'toque em Ir fazer e ele leva você até a meta']]), b: 'Jogar sozinho', pre: () => c.close() },
       ],
     },
@@ -97,9 +101,10 @@ export const roteiro = c => {
         { n: 'Visite uma cidade', d: 'Já escolhi uma para você. Toque em Visitar.', ok: () => tc().st.estagio || c.away?.f, tela: ['mapa', () => c.A.open('mapa')], sempre: () => c.vizinho(), alvo: '#panel [data-a^="visit:"]' },
         { n: 'Peça um estágio', d: 'Aqui seus Grubz trabalham para o dono da cidade. Toque em Estágio.', ok: () => tc().st.estagio || c.panel === 'estagio', pre: () => c.close(), alvo: '#vis [data-a="open:estagio"]' },
         { n: 'Envie um Grub', d: 'Você ganha Selos e experiência, e o dono da cidade ganha recursos.', ok: () => tc().st.estagio, tela: ['estagio', () => c.A.open('estagio')], alvo: '#panel [data-a^="estagio:"]:not(:disabled)' },
-        { n: 'De volta para casa', d: 'Quando o estágio acabar, receba pela Toca. Toque em Voltar à Toca.', ok: () => c.away?.toca || net.me.flies.length, pre: () => c.close(), alvo: '#vis [data-a="home"]' },
+        { n: 'De volta para casa', d: 'Toque em Voltar à Toca. O pagamento do estágio espera lá.', ok: () => c.away?.toca || net.me.flies.length, pre: () => c.close(), alvo: '#vis [data-a="home"]' },
       ],
       cava: [
+        { n: 'Receba o estágio', d: 'Seu Grub já voltou. Toque em Receber para ele ficar livre.', ok: livre, tela: ['toca', () => c.A.open('toca')], alvo: () => { const e = document.querySelector('#panel [data-a^="back:"]'); return e?.disabled ? e.closest('.mi') : e; } },
         { n: 'Existe outro mapa embaixo', d: 'Toque em Subsolo. Embaixo da Toca tem $GRUBZ, baús e fósseis.', ok: () => c.mode === 'sub' || (tc().st.cava || 0) >= 3, pre: () => c.close(), alvo: '#vis [data-a="descer"]' },
         ...fundo(() => tc().st.cava || 0),
       ],
@@ -111,12 +116,15 @@ export const roteiro = c => {
         { n: 'Você mora numa ilha', d: 'Toque em Vila. A cidade é de um dono de BlowFly, e até 7 Grubz moram nela.', ok: () => ajudei() || c.panel === 'vila', pre: () => c.close(), alvo: '#vis [data-a="open:vila"]' },
         { ...mostra('vila', 'Evento em grupo', 'Uns pedem 2 ou 3 Grubz. Outros só acabam com os Grubz e o Chefão juntos.'), alvo: '#panel [data-v="evento"]', ok: ajudei },
         { n: 'Ajude na roça coletiva', d: 'Ninguém fecha a safra sozinho. Toque em Mandar um Grub.', ok: ajudei, tela: ['vila', () => c.A.open('vila')], alvo: () => document.querySelector('#panel [data-a^="ajudar:"][data-a$=",roca"]:not(:disabled)') || document.querySelector('#panel [data-a^="turno:"]') },
+        { n: 'Chat da ilha', d: 'Toque no balão de conversa. Só quem mora na ilha entra, e o dono do BlowFly é o moderador.', ok: () => c.panel === 'chat', pre: () => c.close(), alvo: '#side [data-a="open:chat"]' },
+        { ...mostra('chat', 'Converse com a ilha', 'Mande texto, emoji ou GIF. Se algo incomodar, toque na mensagem para denunciar ao dono da ilha.'), alvo: '#panel .cx' },
+        mostra('turma', 'Minha turma', 'Tem mais de um NFT na carteira? Aqui você troca de personagem na hora e recebe de todos de uma vez.'),
         { n: 'E ainda tem mais', x: lista([['rango', 'Minha roça', 'quatro canteiros só seus, na Toca'], ['raio', 'Obras', 'apresse as construções do dono e ganhe $GRUBZ'], ['worm', 'Turno na ilha', 'o Grub trabalha para a cidade'], ['estrela', 'História da Toca', 'toque em Ir fazer e ela leva você até a tarefa']]), b: 'Jogar sozinho', pre: () => c.close() },
       ],
     },
   };
 };
-let P = null, k = '', j = 0, i0 = -1, chave = null, c = null, alvo = null, livre = true, some = 0, calma = 0, modo = '', gh = '', pago = '', pulo = 0;
+let P = null, k = '', j = 0, i0 = -1, chave = null, c = null, alvo = null, livre = true, some = 0, calma = 0, modo = '', gh = '', pago = '', pulo = 0, pausa = false;
 const total = { blow: BLOW, grub: GRUB };
 const passos = t => total[t].map(s => P[t][s.id].length), conta = (t, i) => passos(t).slice(0, i).reduce((a, b) => a + b, 0);
 export const batida = () => k ? { k, j, q: at() } : null;
@@ -141,7 +149,8 @@ function apaga() { if (k || !livre) { k = ''; alvo = null; livre = true; $('furo
 export function passeio() {
   const g = $('guia'), q = c.track(); if (c.mode !== modo) { modo = c.mode; calma = performance.now(); }
   const on = q && !q.end && (modo === 'city' || modo === 'edit' || modo === 'sub'); document.body.classList.toggle('tut', !!q); if (!on) { apaga(); if (!q?.end && gh) { gh = ''; g.hidden = true; } return on; }
-  const t = q.k + ':' + q.s.id, l = P[q.k][q.s.id]; if (t !== k || q.i !== i0) { k = t; i0 = q.i; j = 0; chave = null; pago = ''; }
+  const t = q.k + ':' + q.s.id, l = P[q.k][q.s.id]; if (pausa = c.panel === 'turma' && l[t === k ? j : 0]?.tela?.[0] !== 'turma') { livre = true; alvo = null; chave = null; $('furo').hidden = true; g.hidden = true; gh = ''; return; } // trocar de personagem nunca fica preso no tutorial
+  if (t !== k || q.i !== i0) { k = t; i0 = q.i; j = 0; chave = null; pago = ''; }
   while (j < l.length && l[j].ok?.()) { j++; chave = null; }
   if (j >= l.length) { livre = true; alvo = null; $('furo').hidden = true; g.hidden = true; gh = ''; if (q.st[0] < q.st[1]) { j = 0; return; } if (pago !== t && performance.now() - calma > (q.s.id === 'voo' ? 2200 : 500)) { pago = t; setTimeout(() => { if (pago === t) pago = ''; }, 5000); c.premio(); } return; }
   const b = l[j], ch = j + ':' + (b.chave?.() ?? ''); if (!b.edita && modo === 'edit') c.A.done(); if (b.edita && modo !== 'edit') c.A.urban(); if (b.sub && modo === 'city') c.A.descer(); if (!b.sub && modo === 'sub') c.A.subir();
@@ -149,13 +158,13 @@ export function passeio() {
   if (ch !== chave) { chave = ch; some = performance.now(); if (b.pre) b.pre(); else if (!b.tela && !b.edita && c.panel) c.close(); rola = 1; }
   if (b.tela && c.panel !== b.tela[0]) { b.tela[1](); rola = 1; } b.sempre?.();
   const n = conta(q.k, q.i) + j + 1, N = conta(q.k, total[q.k].length), m = b.conta?.();
-  const h = `<div class="gt">${b.ic && icone(b.ic) || `<span class="pic">${c.rosto(q.k)}</span>`}<div><small>${n} de ${N}</small><b>${b.n}</b></div></div>${b.d ? `<p class="tx">${b.d}</p>` : ''}${b.x || ''}${m ? `<div class="pg" role="progressbar" aria-valuenow="${m[0]}" aria-valuemax="${m[1]}"><i style="width:${m[0] / m[1] * 100}%"></i></div>` : ''}${b.kit ? `<p class="kt">${Object.entries(b.kit).map(([r, v]) => `<span class="co">${ico(r)}${nf(v)}</span>`).join('')}</p>` : ''}${b.b ? `<button class="btn p w" data-a="gnext">${b.b}</button>` : ''}<div class="pt2"><i style="width:${n / N * 100}%"></i></div>${n < N ? `<button class="lk" data-a="gskip">${pulo ? 'Toque de novo para pular e receber tudo' : 'Pular o tutorial'}</button>` : ''}`;
+  const h = `<div class="gt">${b.ic && icone(b.ic) || `<span class="pic">${c.rosto(q.k)}</span>`}<div><small>${n} de ${N}</small><b>${b.n}</b></div></div>${b.d ? `<p class="tx">${b.d}</p>` : ''}${b.x || ''}${m ? `<div class="pg" role="progressbar" aria-valuenow="${m[0]}" aria-valuemax="${m[1]}"><i style="width:${m[0] / m[1] * 100}%"></i></div>` : ''}${b.kit ? `<p class="kt">${Object.entries(b.kit).map(([r, v]) => `<span class="co">${ico(r)}${nf(v)}</span>`).join('')}</p>` : ''}${b.b ? `<button class="btn p w" data-a="gnext">${b.b}</button>` : ''}<div class="pt2"><i style="width:${n / N * 100}%"></i></div>${n < N ? `<button class="lk" data-a="gskip">${pulo ? 'Toque de novo para pular e receber tudo' : 'Pular o tutorial'}</button>` : ''}${net.me.flies.length + net.me.grubz.filter(g => !g.larva).length > 1 && c.mode === 'city' ? '<button class="lk" data-a="open:turma">Trocar de personagem</button>' : ''}`;
   g.hidden = false; g.classList.remove('fim'); if (h !== gh) { const nova = h.slice(0, 200) !== gh.slice(0, 200); g.innerHTML = gh = h; if (nova) { g.classList.remove('nw'); void g.offsetWidth; g.classList.add('nw'); } } mira();
 }
 let rola = 0, rf = '', cw = 0, ce = 0;
 // Cola o recorte no alvo e procura um canto livre para o cartão. Roda em todo quadro, porque a câmera se mexe.
 export function mira() {
-  if (!k || !['city', 'edit', 'sub'].includes(c.mode)) return; const b = at(); if (!b) return; const f = $('furo'), g = $('guia'), W = innerWidth, H = innerHeight; let r = null, e = typeof b.alvo === 'function' ? b.alvo() : b.alvo && document.querySelector(b.alvo);
+  if (!k || pausa || !['city', 'edit', 'sub'].includes(c.mode)) return; const b = at(); if (!b) return; const f = $('furo'), g = $('guia'), W = innerWidth, H = innerHeight; let r = null, e = typeof b.alvo === 'function' ? b.alvo() : b.alvo && document.querySelector(b.alvo);
   if (e && !e.offsetParent && getComputedStyle(e).position !== 'fixed') e = null;
   if (e) { if (rola) { rola = 0; if (e.closest('.bd') || e.closest('#dock,#bar')) e.scrollIntoView({ block: 'center', inline: 'center' }); } const q = e.getBoundingClientRect(); if (q.width) r = [q.left - 6, q.top - 6, q.width + 12, q.height + 12]; }
   const mapa = !r && b.chao?.(); if (mapa) r = mapa; alvo = r && !mapa ? e : null; if (r) some = performance.now();

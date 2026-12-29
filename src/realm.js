@@ -20,7 +20,8 @@ import { vila } from './vila.js';
 import { Rule, advance, cityAct, mapHash, light } from './city.js';
 export { Rule };
 const no = m => { throw new Rule(m); };
-export const newDb = () => ({ acc: {}, grub: {}, city: {}, swarm: {}, mkt: {}, ilha: {}, meta: { x: { seq: 0 } } });
+const PRIMEIRO = 3; // segundos do primeiro bico, estágio e turno: o tutorial nunca espera um Grub voltar
+export const newDb = () => ({ acc: {}, grub: {}, city: {}, swarm: {}, mkt: {}, ilha: {}, chat: {}, meta: { x: { seq: 0 } } });
 const touch = (db, k, i) => { (db.dirty ||= new Set()).add(k + ':' + i); return db[k][i]; };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const LN = ['Zoinho', 'Pelanca', 'Mucilon'];
@@ -107,9 +108,9 @@ const ops = {
     else if (place === 'exped') { o.ref = String(mineFly(who, ref)); if (all.filter(q => q.place === 'exped' && q.ref === o.ref).length >= EXPED_MAX) no(`Máximo de ${EXPED_MAX} expedições por cidade`); paraIlha(db, who, g, +ref, now); o.end = now + PACE.exped * 1000; }
     else if (place === 'estagio') { // Grub ajuda a cidade de outra pessoa: metade do achado fica lá, e o visitante leva experiência e 1 Selo.
       const f = +ref, c = Number.isInteger(f) && db.city[f]; if (!c?.owner) no('Ninguém mora nesta cidade'); if (c.owner === who.acc) no('Estágio é na cidade dos outros'); if (g.larva) no('Larva da casa não faz estágio'); if (c.S.door === 0) no('Esta cidade não está recebendo estagiários');
-      if (all.filter(q => q.place === 'estagio').length >= INTERNS) no(`Máximo de ${INTERNS} estágios por dono`); if (Object.values(db.grub).filter(r => r.place === 'estagio' && r.ref === String(f)).length >= INTERNS) no('As vagas desta cidade estão cheias'); o.ref = String(f); o.end = now + PACE.exped * 1000; }
-    else if (place === 'turno') { if (g.larva) no('Larva da casa já mora aqui'); tocaOf(db, who); Object.assign(o, vi.turno.ir(db, who, id, now)); } // farm da ilha: o achado inteiro fica para ela
-    else if (place === 'bico') { if (g.larva) no('Larva da casa não faz bico'); const t = tocaOf(db, who); if (all.filter(q => q.place === 'bico').length >= t.m.quarto) no(`O Dormitório só dá conta de ${COMODO.quarto.f(t.m.quarto)}`); o.end = now + (t.st.bico ? PACE.exped : Math.min(PACE.exped, 45)) * 1000; }
+      if (all.filter(q => q.place === 'estagio').length >= INTERNS) no(`Máximo de ${INTERNS} estágios por dono`); if (Object.values(db.grub).filter(r => r.place === 'estagio' && r.ref === String(f)).length >= INTERNS) no('As vagas desta cidade estão cheias'); const q = db.acc[who.acc]?.toca; o.ref = String(f); o.end = now + (q && !q.st.estagio ? PRIMEIRO : PACE.exped) * 1000; }
+    else if (place === 'turno') { if (g.larva) no('Larva da casa já mora aqui'); tocaOf(db, who); Object.assign(o, vi.turno.ir(db, who, id, now)); if (!db.acc[who.acc].toca.st.turno && !all.some(q => q.place === 'turno')) o.end = now + PRIMEIRO * 1000; } // farm da ilha: o achado inteiro fica para ela
+    else if (place === 'bico') { if (g.larva) no('Larva da casa não faz bico'); const t = tocaOf(db, who); if (all.filter(q => q.place === 'bico').length >= t.m.quarto) no(`O Dormitório só dá conta de ${COMODO.quarto.f(t.m.quarto)}`); o.end = now + (t.st.bico ? PACE.exped : PRIMEIRO) * 1000; }
     else if (place === 'cerco') { if (!has(FRONT, ref)) no('Frente inválida'); const s = seatOf(db, who.acc) || no('Entre em um enxame primeiro'); if (g.place !== 'cerco' && all.filter(q => q.place === 'cerco').length >= CAP) no(`Cada dono manda até ${CAP} Grubz ao Cerco`); o.ref = ref; o.till = 3; o.end = s.end; o.from = g.place === 'cerco' ? db.grub[id].from : now; } // trocar de frente não perde a vez
     else if (place === 'guerra') { const w = db.meta.w, t = +ref; if (!Number.isInteger(t) || !TERR[t]) no('Território inválido'); const s = seatOf(db, who.acc) || no('Entre em um enxame primeiro'); if (!w?.on) no('A Guerra Geral ainda não começou'); if (!w.sw[s.id]?.mem.includes(who.acc)) no('Você entra na próxima guerra'); if (g.place !== 'guerra' && all.filter(q => q.place === 'guerra').length >= WCAP) no(`Cada dono manda até ${WCAP} Grubz à guerra`); o.ref = String(t); o.end = w.fim; }
     else if (place !== 'ninho') no('Lugar inválido');
