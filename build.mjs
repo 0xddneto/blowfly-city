@@ -23,5 +23,5 @@ writeFileSync(D + '/wc.js', wc.outputFiles[0].text); console.log('dist/wc.js', (
 
 // Música: motor e sons à parte, baixados só depois que o jogo abre.
 const mus = await build({ entryPoints: ['src/musica.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
-const avisos = ['tone/LICENSE.md', 'standardized-audio-context/LICENSE', 'automation-events/LICENSE', 'tslib/LICENSE.txt', '@babel/runtime/LICENSE'].map(f => f.split('/LICENSE')[0] + '\n' + readFileSync('node_modules/' + f, 'utf8').replaceAll('*/', '* /')).join('\n\n'); // a licença MIT pede que o aviso acompanhe o arquivo
+const avisos = ['tone/LICENSE.md', 'standardized-audio-context/LICENSE', 'automation-events/LICENSE', 'tone/node_modules/tslib/LICENSE.txt', '@babel/runtime/LICENSE'].map(f => f.split('/LICENSE')[0] + '\n' + readFileSync('node_modules/' + f, 'utf8').replaceAll('*/', '* /')).join('\n\n'); // a licença MIT pede que o aviso acompanhe o arquivo
 writeFileSync(D + '/musica.js', `/*\n${avisos}\n*/\n` + mus.outputFiles[0].text); copyFileSync('assets/musica/sons.json', D + '/sons.json'); console.log('dist/musica.js', (mus.outputFiles[0].text.length / 1e6).toFixed(2) + ' MB');
