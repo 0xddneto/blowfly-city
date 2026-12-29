@@ -6,9 +6,10 @@ export const EMOJIS = ['😀', '😂', '🤣', '😎', '😍', '😭', '😡', '
 const DOM = 'com|net|org|io|xyz|app|gg|co|me|link|eth|info|site|online|shop|store|dev|fun|click|top|live|pro|finance|market|cash|br|ru|ly|to|sh|tv|vip|club|art|nft|run|page|cc|biz|world|space|website|tech';
 const LINK = new RegExp(`(https?|ftp|wss?|ipfs):|\\bwww\\.|[\\p{L}\\d-]\\s?\\.\\s?(${DOM})(?![\\p{L}\\d])|0x[0-9a-f]{40}`, 'iu');
 // Tira caracteres invisíveis e os que invertem o texto, e junta espaços.
-export const limpaFala = x => typeof x !== 'string' ? '' : [...x.slice(0, 2000).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/[\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\u00ad]/g, '').replace(/\p{M}{4,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, CHAT.MAX).join('');
+export const limpaFala = x => typeof x !== 'string' ? '' : [...x.slice(0, 2000).normalize('NFC').replace(/[\u3164\u115f\u1160\uffa0]/g, ' ').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/[\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\u00ad]/g, '').replace(/\p{M}{4,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, CHAT.MAX).join('');
 // O filtro ignora caracteres invisíveis: um deles no meio do endereço não disfarça o link.
-export const temLink = x => LINK.test(x.normalize('NFKC').replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, ''));
+const OCULTO = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+export const temLink = x => { const n = x.normalize('NFKC'); return [n, n.replace(OCULTO, ''), n.replace(OCULTO, ' ')].some(s => LINK.test(s)); };
 const SIM = 9; // quantas falas prontas a demonstração tem, em ui13.js
 
 export function chat({ no, touch }) {

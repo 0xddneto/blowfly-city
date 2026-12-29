@@ -45,5 +45,6 @@ test('chat: apagar não devolve a vez nem livra o autor, e link disfarçado é b
   const db = ilha(); for (let i = 0; i < CHAT.VEZES; i++) { const c = diz(db, V, T0, 'spam', 'G1'); act(db, V, T0, 'apagar', { f: 7, i: c.m.at(-1).i }); } assert.throws(() => diz(db, V, T0, 'mais', 'G1'), /Calma/);
   for (const q of [V, W]) assert.equal(act(db, q, T0, 'chat', { f: 7 }).chat.m.length, 0); assert.throws(() => act(db, W, T0, 'denunciar', { f: 7, i: 1 }), Rule); const m = act(db, A, T0, 'chat', { f: 7 }).chat.m; assert.equal(m.length, CHAT.VEZES); assert.equal(m[0].ap, 1);
   act(db, A, T0, 'calar', { f: 7, i: m[0].i, h: 1 }); assert.throws(() => diz(db, V, T0 + 20000, 'voltei', 'G1'), /silenciou/); act(db, A, T0, 'apagar', { f: 7, i: m[0].i }); assert.equal(act(db, A, T0, 'chat', { f: 7 }).chat.m.length, CHAT.VEZES - 1);
+  for (const z of ['\u200d', '\u3164', '\ufe0f']) assert.ok(temLink(`entra golpe.com${z}agora`)); assert.equal(limpaFala('a\u3164b'), 'a b');
   for (const z of ['\u200c', '\u200d', '\ufe0f', '\u2060', '\u034f']) assert.ok(temLink(`golpe${z}.${z}c${z}om`), z.codePointAt(0).toString(16));
 });
