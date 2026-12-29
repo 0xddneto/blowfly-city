@@ -6,6 +6,7 @@ import { TRAITS, traits } from './traits.js';
 import { boss2 } from './cast2.js';
 import { boss1 } from './cast3.js';
 import { cabeca, tracos, pele } from './mosca.js';
+import { Passo, CASA, ATRASO } from './passo.js';
 function seg(k, col, t, r, y, z, i) { const c = mix(col, '#c84a5a', i % 2 ? .1 : 0); k.sph('flesh', t.padrao === 2 && i % 2 ? mix(col, '#4a2060', .6) : c, r, 0, y, z, { sy: .72, seg: 16, sv: 9, f: (a, b) => 1 + .05 * Math.cos(b * 6) }); k.torus('flesh', mix(col, '#5a1a4a', .4), r * .93, .025, 0, y - r * .42, z, { seg: 16, sv: 4 });
   if (t.padrao === 1) for (let j = 0; j < 3; j++) { const a = k.r() * 6.3; k.sph('flesh', mix(col, '#6a2a7a', .55), r * .26, Math.cos(a) * r * .84, y + .04, z + Math.sin(a) * r * .84, { seg: 7, sv: 5 }); }
   if (t.padrao === 3) for (let j = 0; j < 4; j++) { const a = j * 1.57 + i; k.sph('slime', C.acid, r * .17, Math.cos(a) * r * .92, y, z + Math.sin(a) * r * .92, { em: 2.2, seg: 7, sv: 5 }); } }
@@ -35,11 +36,37 @@ function grubGeo(t) {
   [() => { }, () => { k.torus('plain', '#241a34', .4, .07, 0, 1.0, .08, { seg: 18 }); for (let i = 0; i < 10; i++) { const a = i * .628; k.cyl('metal', '#e8e4f0', .045, .005, .16, Math.cos(a) * .45, 1.0, .08 + Math.sin(a) * .45, { rz: -Math.cos(a) * 1.57, rx: Math.sin(a) * 1.57, seg: 5 }); } }, () => { for (let i = 0; i < 15; i++) { const a = i / 14 * 3.4 - .13; k.torus('plain', '#ffc83a', .06, .025, Math.cos(a) * .42, .95 - Math.sin(a) * .16, .08 + Math.sin(a) * .42, { rx: i % 2 ? 1.57 : 0, seg: 8, sv: 4, em: .5, rg: .2 }); } k.sph('plain', '#ffd85a', .11, 0, .7, .5, { sz: .4, em: .7 }); }, () => { k.torus('stripe', '#fff', .4, .1, 0, 1.0, .08, { seg: 18, sv: 7 }); k.box('stripe', '#fff', .2, .46, .08, .2, .5, .45, { rx: .1 }); }, () => { k.push(0, .45, -.45); p.tank(k, 0, 0, 0, .2, .45); k.pop(); }, () => p.eyeball(k, .37, .72, .2, .12, 1.1, '#6aff2a')][t.acessorio]();
   return [tail.geo(), mid.geo(), k.geo()];
 }
-const gc = new Map();
+// Uma malha só com 5 ossos: cauda, meio, frente (o apoio), peito e cara. Cada ponto dobra conforme a altura, então o corpo curva macio entre os anéis.
+function junta(g) {
+  const at = {}, n = g.map(x => x.attributes.position.count), N = n[0] + n[1] + n[2]; for (const k of ['position', 'normal', 'uv', 'color', 'aMat']) { const w = g[0].attributes[k].itemSize, a = new Float32Array(N * w); let o = 0; for (const x of g) { a.set(x.attributes[k].array, o); o += x.attributes[k].array.length; } at[k] = new THREE.BufferAttribute(a, w); }
+  const P = at.position.array, SI = new Uint16Array(N * 4), SW = new Float32Array(N * 4), sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let i = 0; i < N; i++) { const q = i < n[0] ? 0 : i < n[0] + n[1] ? 1 : 2; if (q < 2) { P[i * 3 + 2] += CASA[q]; SI[i * 4] = q; SW[i * 4] = 1; continue; } const y = P[i * 3 + 1], a = sm(.3, .78, y), b = sm(.9, 1.2, y); SI.set([2, 3, 4, 0], i * 4); SW.set([1 - a, a * (1 - b), a * b, 0], i * 4); }
+  const r = new THREE.BufferGeometry(); for (const k in at) r.setAttribute(k, at[k]); r.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); r.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (g[0].index) { const I = []; let o = 0; g.forEach((x, q) => { for (const v of x.index.array) I.push(v + o); o += n[q]; }); r.setIndex(I); } return r;
+}
+// Material próprio (mesmo desenho): alternar malha com e sem osso no mesmo material custa caro no three.js.
+const peles = new WeakMap(), sombra = new THREE.MeshDepthMaterial(), pelo = m => { let c = peles.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = () => 'grub'; peles.set(m, c); } return c; };
+const gc = new Map(), ESFERA = new THREE.Sphere(new THREE.Vector3(0, .8, -.2), 1.7);
 export class Grub {
-  constructor(no, mat) { let g = gc.get(no); if (!g) gc.set(no, g = grubGeo(traits(no))); this.no = no; this.g = new THREE.Group(); [this.tail, this.mid, this.head] = g.map(x => { const m = new THREE.Mesh(x, mat); m.castShadow = m.receiveShadow = true; this.g.add(m); return m; }); this.ph = no % 7; this.pose(0, 0); }
-  // Passo de minhoca: contrai, empina, estica.
-  pose(t, sp = 1) { const s = Math.sin(t * 7 + this.ph) * sp, c = Math.cos(t * 7 + this.ph) * sp; this.tail.position.set(0, Math.max(0, c) * .05, -.68 - s * .1); this.mid.position.set(0, Math.max(0, s) * .13, -.38 - s * .04); this.head.scale.set(1 + s * .03, 1 - s * .06, 1 + s * .03); this.head.rotation.x = c * .06; this.head.rotation.z = Math.sin(t * 1.7 + this.ph) * .05; }
+  constructor(no, mat) {
+    let g = gc.get(no); if (!g) gc.set(no, g = junta(grubGeo(traits(no)))); this.no = no; this.g = new THREE.Group(); const B = (z, y = 0) => { const b = new THREE.Bone(); b.position.set(0, y, z); return b; };
+    this.tail = B(CASA[0]); this.mid = B(CASA[1]); this.head = B(0); this.peito = B(.02, .6); this.cara = B(.08, .45); this.head.add(this.peito); this.peito.add(this.cara);
+    const m = this.m = new THREE.SkinnedMesh(g, pelo(mat)); m.add(this.tail, this.mid, this.head); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton([this.tail, this.mid, this.head, this.peito, this.cara])); m.boundingSphere = ESFERA; m.customDepthMaterial = sombra; m.castShadow = m.receiveShadow = true; this.g.add(m);
+    this.ph = no % 7; this.pa = new Passo(no * .377); this.mola = { a: 0, va: 0, r: 0, vr: 0 }; this.pose(0, 0);
+  }
+  // O passo sai de quanto o corpo andou desde o último quadro. vel só quando é o cenário que anda. sp: o quanto se mexe parado.
+  pose(t, sp = 1, vel) {
+    const G = this.g, e = G.scale.x || 1, ant = this.pa.t, p = this.pa.anda(t, G.position.x, G.position.z, G.rotation.y, e, vel), [A, M, F] = p.p, dt = ant === null ? 0 : Math.max(0, Math.min(.05, t - ant)), v = Math.min(p.v, 7), k = p.corre, an = Math.min(1, p.v / .8), pa = 1 - an, s = Math.sin(t * 1.9 + this.ph), S = Math.sin((p.f - ATRASO[2]) * 6.2832), giro = Math.max(-1, Math.min(1, p.w * .16));
+    const arco = p.arco; this.tail.position.set(A.x, A.y, A.z); this.mid.position.set(M.x, Math.max(M.y, arco), M.z); this.head.position.set(F.x, F.y, F.z);
+    // Cauda e meio apontam para o anel da frente; o peito torce ao contrário e a cara olha para onde vai.
+    this.mid.rotation.y = Math.atan2(F.x - A.x, Math.max(.2, F.z - A.z)); this.tail.rotation.y = Math.atan2(M.x - A.x, Math.max(.12, M.z - A.z)) * .8; this.mid.rotation.x = (A.y - F.y) * .5;
+    const q = .03 * S * an * (1 + k) + s * .012 * pa * sp; this.head.scale.set(1 + q, 1 - q * 1.5, 1 + q);
+    // A frente vai e volta para apoiar; peito e cara desfazem quase tudo, com atraso de mola, e a cabeça desliza firme.
+    const m = this.mola, alvo = .035 * v * an + F.z * -.12, rol = giro * .3; m.va += ((alvo - m.a) * 130 - m.va * 15) * dt; m.a += m.va * dt; m.vr += ((rol - m.vr * .11 - m.r) * 110 - m.vr * 8) * dt; m.r += m.vr * dt;
+    this.peito.position.set(-F.x * .5, .6 - F.y * .35, .02 - F.z * .5); this.cara.position.set(-F.x * .38, .45 - F.y * .45, .08 - F.z * .38);
+    this.peito.rotation.set(m.a, -this.mid.rotation.y * .35, -m.r * .5 + S * .035 * an); const olha = Math.sin(t * .43 + this.ph * 2) * Math.sin(t * .29 + this.ph) * .5 * pa;
+    this.cara.rotation.set(-m.a * .85 + s * .025 * pa * sp, giro * .45 + olha, -m.r * .25 - S * .028 * an + Math.sin(t * 1.1 + this.ph) * .04 * pa);
+  }
 }
 const fgs = new Map(); // corpo do Chefão por BlowFly: a cabeça é a do NFT
 export class Fly {
