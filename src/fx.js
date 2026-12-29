@@ -23,7 +23,7 @@ float R=.62+.16*sin(a*5.+vs)+.11*sin(a*8.-vs*2.)+.05*sin(a*13.+vs*3.);if(r>R||vn
 else if(vt>2.5&&vt<3.5){ // onda de choque em traços de pincel
 float w=.30*(1.-vu)+.02,d=abs(r-.8)/w;if(d>1.||vn(vec2(a*3.2+vs,r*3.))<vu*1.15-.1)discard;c=k*mix(1.25,.75,d);al*=1.-vu*vu;}
 else{ // fumaça e fogo: nuvem de quadrinho que se desfaz em buracos
-r+=.09*sin(a*5.+vs)+.05*sin(a*9.-vs*2.);if(r>.92)discard;float n=fbm(q*1.7+vs);if(n<smoothstep(.45,1.,vu)*.85)discard;
+r+=.09*sin(a*5.+vs)+.05*sin(a*9.-vs*2.);if(.92<r)discard;float n=fbm(q*1.7+vs);if(n<smoothstep(.45,1.,vu)*.85)discard;
 float l=smoothstep(-.1,.0,dot(q,vl)-.05+.16*sin(a*4.+vs)+(n-.45)*.5);c=mix(k*.52,k*1.1,l);
 if(vt>3.5){float h=1.-smoothstep(.12,.85,vu+r*.2);c=mix(c,mix(vec3(1.25,.30,.04),vec3(2.3,1.75,.65),smoothstep(.35,1.,h+(n-.5)*.7)),smoothstep(0.,.35,h));}
 c=mix(c,k*.16,smoothstep(.80,.86,r)*.7);}
