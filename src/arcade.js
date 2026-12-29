@@ -9,6 +9,7 @@ import { Grub, Fly, droneGeo, eggGeo } from './cast.js';
 import { crop } from './deco.js';
 import { rng } from './state.js';
 import { sfx } from './audio.js';
+import { toque } from './trilha.js';
 const { sin, cos, hypot, PI, max, min, abs, atan2, random } = Math, TAU = PI * 2, gc = new Map(); let dg, og;
 const geo = (k, f) => { let g = gc.get(k); if (!g) { const q = new Kit(k.length * 7 + 3); f(q); gc.set(k, g = q.geo()); } return g; };
 export const PECA = {
@@ -62,7 +63,7 @@ export class Arcade {
   say(t, d = 1.6) { this.msg = t; this.msgT = d; }
   hurt(why) { const P = this.p; if (P.inv > 0 || this.fase !== 'joga') return; this.vidas--; P.inv = 1.5; this.w.shk = .5; sfx.hurt(); this.fx.burst(P.x, P.y + .5, P.z, '#dff6ff', 14, 4, .6); if (why) this.say(why); if (this.vidas <= 0) this.over(0); }
   ponto(x, y, z, c = '#ffe07a', v = 1) { this.pts += v; this.fx.spark(x, y, z, c, 18, 5, .22); sfx.coin(); }
-  over(win) { if (this.fase === 'fim') return; this.fase = 'fim'; this.win = win ? max(1, this.vidas) : 0; this.t2 = 0; this.say(win ? 'Vitória!' : 'Não foi desta vez', 9); if (win) { sfx.win(); for (let i = 0; i < 6; i++) this.fx.spark(this.p.x + (random() - .5) * 6, 2 + random() * 3, this.p.z + (random() - .5) * 6, ['#ff5ad0', '#b4ff1a', '#ffd04a'][i % 3], 30, 7, .28); } else sfx.no(); }
+  over(win) { if (this.fase === 'fim') return; this.fase = 'fim'; this.win = win ? max(1, this.vidas) : 0; this.t2 = 0; this.say(win ? 'Vitória!' : 'Não foi desta vez', 9); toque(win ? 'vitoria' : 'derrota'); if (win) { sfx.win(); for (let i = 0; i < 6; i++) this.fx.spark(this.p.x + (random() - .5) * 6, 2 + random() * 3, this.p.z + (random() - .5) * 6, ['#ff5ad0', '#b4ff1a', '#ffd04a'][i % 3], 30, 7, .28); } else sfx.no(); }
   quit() { if (this.fase === 'sai') return; this.fase = 'sai'; const f = this.fim, s = this.win || 0; this.fim = null; f?.(s); }
   // Aliado: outro Grub da ilha, no automático. alvo(a) devolve [x, z] ou nada.
   ally(no, x, z) { const o = new Grub(no, this.w.mat); o.g.scale.setScalar(.95); this.scene.add(o.g); const a = { o, no, x, z, r: PI, st: 0, sp: 3.6 + this.n * .12 }; this.am.push(a); return a; }

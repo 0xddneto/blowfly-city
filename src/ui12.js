@@ -1,4 +1,5 @@
 // Jogos rápidos, Vila dos Grubz, roça do Grub e o "Ir fazer", que leva até o botão certo em vez de só abrir uma tela.
+import { temMusica } from './trilha.js';
 import { net, now } from './net.js';
 import { ico, cost, nf, time } from './ui.js';
 import { selo } from './ui2.js';
@@ -43,7 +44,7 @@ ${v.log.length ? `<div><h3>O que aconteceu</h3><ul class="li">${v.log.map(l => `
   },
   // Quem se muda para a ilha visitada.
   mudar(S, u, T, away) { const f = away?.f, l = nfts(), aqui = net.me.vila?.[f]; return head('Morar aqui', `Ilha do BlowFly #${f}`) + `<div class="bd"><p>Cada ilha recebe até ${VAGAS} Grubz. Quem mora aqui planta na roça, luta nos eventos e apressa as obras do dono.</p>${aqui ? `<p class="fr">${aqui.gente.length} de ${VAGAS} vagas ocupadas</p>` : ''}<div class="mr">${l.map(g => `<div class="mi">${T('grub', g.no).replace('<img', '<img class="mp"')}<div><b>${esc(g.n)}</b><p class="mu">${g.mora === f ? 'Já mora aqui' : g.mora ? `Mora na ilha #${g.mora}` : 'Sem ilha'}</p></div>${g.mora === f ? '' : `<button class="btn p" data-a="morar:${g.id}" ${['exped', 'estagio', 'bico', 'turno'].includes(g.place) ? 'disabled' : ''}>Mudar para cá</button>`}</div>`).join('')}</div></div>`; },
-  mais() { return head('Mais') + `<div class="bd"><div class="mm">${[['chat', 'chat', 'Chat da ilha'], ['turma', 'turma', 'Minha turma'], ['oficina', 'oficina', 'Oficina'], ['loja', 'loja', 'Loja'], ['mochila', 'bolsa', 'Mochila'], ['enxame', 'enxame', 'Enxame'], ['temporada', 'estrela', 'Temporada'], ['mercado', 'loja', 'Mercado'], ['livro', 'lista', 'Caderno'], ['mare', 'onda', 'Maré'], ['mapa', 'mapa', 'Arquipélago'], ['ajuda', 'lista', 'Como jogar']].map(([p, i, n]) => `<button class="btn" data-a="open:${p}">${ico(i)}${n}</button>`).join('')}</div></div>`; },
+  mais() { return head('Mais') + `<div class="bd"><div class="mm">${[['chat', 'chat', 'Chat da ilha'], ['turma', 'turma', 'Minha turma'], ['oficina', 'oficina', 'Oficina'], ['loja', 'loja', 'Loja'], ['mochila', 'bolsa', 'Mochila'], ['enxame', 'enxame', 'Enxame'], ['temporada', 'estrela', 'Temporada'], ['mercado', 'loja', 'Mercado'], ['livro', 'lista', 'Caderno'], ['mare', 'onda', 'Maré'], ['mapa', 'mapa', 'Arquipélago'], ['ajuda', 'lista', 'Como jogar']].map(([p, i, n]) => `<button class="btn" data-a="open:${p}">${ico(i)}${n}</button>`).join('')}<button class="btn" data-a="musica">${ico(temMusica() ? 'som' : 'mudo')}${temMusica() ? 'Música ligada' : 'Música desligada'}</button></div></div>`; },
 };
 // Roça própria: aparece no painel da Toca.
 export function hortaBox(t, u, T) {

@@ -21,6 +21,7 @@
     "cannon-es": "^0.20.0",
     "esbuild": "^0.28.2",
     "three": "^0.187.0",
+    "tone": "15.1.22",
     "viem": "^2.58.15"
   },
   "devDependencies": {

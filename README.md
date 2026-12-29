@@ -77,4 +77,4 @@ Variáveis do servidor: `PORT`, `HOST`, `ORIGINS`, `RPC_URL`, `DATA_DIR`, `DB_FI
 
 ## Licença
 
-Todos os direitos reservados. O código está visível para consulta e não tem licença de uso. As fontes em `assets/` e o `tools/vendor/acorn.mjs` seguem as próprias licenças, incluídas ao lado.
+Todos os direitos reservados. O código está visível para consulta e não tem licença de uso. As fontes em `assets/` e o `tools/vendor/acorn.mjs` seguem as próprias licenças, incluídas ao lado. Os sons de `assets/musica/` vêm da [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0) e a música usa o Tone.js (MIT).

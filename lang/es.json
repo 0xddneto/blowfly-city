@@ -2874,5 +2874,10 @@
  "Dono da ilha #{0}": "Dueño de la isla #{0}",
  "Quando você tiver um Grub na carteira, ele aparece aqui.": "Cuando tengas un Grub en la billetera, aparecerá aquí.",
  "Trocar de personagem": "Cambiar de personaje",
- "· Apagada pelo autor": "· Borrado por el autor"
+ "· Apagada pelo autor": "· Borrado por el autor",
+ "Música ligada": "Música activada",
+ "Música desligada": "Música desactivada",
+ "Som desligado": "Sonido desactivado",
+ "Som e música ligados": "Sonido y música activados",
+ "Só efeitos, sem música": "Solo efectos, sin música"
 }
