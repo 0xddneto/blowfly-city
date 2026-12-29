@@ -35,3 +35,15 @@ test('tutorial não espera: primeiro bico, estágio e turno voltam em 3 segundos
   const db = ilha(), O = { acc: '0xo', flies: [], grubz: [{ id: 5, no: 5 }] }; act(db, O, T0, 'guia', { i: 0 }); let t = T0; for (const a of [{ place: 'bico' }, { place: 'estagio', ref: 7 }]) { act(db, O, t, 'post', { id: 'G5', ...a }); act(db, O, t += 3000, 'claim', { id: 'G5' }); act(db, O, t, 'post', { id: 'G5', ...a }); assert.throws(() => act(db, O, t + 3000, 'claim', { id: 'G5' }), Rule); act(db, O, t += PACE.exped * 1000, 'claim', { id: 'G5' }); }
   act(db, O, t, 'morar', { id: 'G5', f: 7 }); act(db, O, t, 'post', { id: 'G5', place: 'turno' }); act(db, O, t + 3000, 'claim', { id: 'G5' });
 });
+test('chat: o servidor entrega os GIFs, e a conversa sobrevive a reiniciar', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), { openStore } = await import('../server/store.js'), { createApp } = await import('../server/app.js'), { fakeChain } = await import('./fake.js');
+  const dir = mkdtempSync(join(tmpdir(), 'bfch-')), f = join(dir, 'c.db'), O = 'http://localhost:8193'; let store = openStore(f); const app = createApp({ store, chain: fakeChain({ fly: {}, grub: {} }), origins: [O] }); await app.start(8193, '127.0.0.1');
+  try { const r = await fetch(O + '/gifs/oi.gif'); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/gif'); await r.arrayBuffer(); for (const p of ['/gifs/nada.gif', '/gifs/..%2f..%2fpackage.json']) { const e = await fetch(O + p); assert.equal(e.status, 404, p); await e.text(); } } finally { app.server.closeAllConnections(); await new Promise(r => app.server.close(r)); }
+  openCity(store.db, A, T0, 7); act(store.db, A, T0, 'dizer', { f: 7, k: 't', x: 'guardado' }); store.flush(); store.close(); store = openStore(f); assert.equal(act(store.db, A, T0, 'chat', { f: 7 }).chat.m[0].x, 'guardado'); store.close(); rmSync(dir, { recursive: true, force: true });
+});
+test('chat: apagar não devolve a vez nem livra o autor, e link disfarçado é barrado', () => {
+  const db = ilha(); for (let i = 0; i < CHAT.VEZES; i++) { const c = diz(db, V, T0, 'spam', 'G1'); act(db, V, T0, 'apagar', { f: 7, i: c.m.at(-1).i }); } assert.throws(() => diz(db, V, T0, 'mais', 'G1'), /Calma/);
+  for (const q of [V, W]) assert.equal(act(db, q, T0, 'chat', { f: 7 }).chat.m.length, 0); assert.throws(() => act(db, W, T0, 'denunciar', { f: 7, i: 1 }), Rule); const m = act(db, A, T0, 'chat', { f: 7 }).chat.m; assert.equal(m.length, CHAT.VEZES); assert.equal(m[0].ap, 1);
+  act(db, A, T0, 'calar', { f: 7, i: m[0].i, h: 1 }); assert.throws(() => diz(db, V, T0 + 20000, 'voltei', 'G1'), /silenciou/); act(db, A, T0, 'apagar', { f: 7, i: m[0].i }); assert.equal(act(db, A, T0, 'chat', { f: 7 }).chat.m.length, CHAT.VEZES - 1);
+  for (const z of ['\u200c', '\u200d', '\ufe0f', '\u2060', '\u034f']) assert.ok(temLink(`golpe${z}.${z}c${z}om`), z.codePointAt(0).toString(16));
+});
