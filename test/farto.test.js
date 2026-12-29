@@ -13,3 +13,4 @@ test('conta: Selos e Toca enchem e voltam', () => {
   const a = { selos: 7, toca: { grub: 1234 } }; conta(a, true); conta(a, true); assert.equal(a.selos, CHEIO); assert.equal(a.toca.grub, CHEIO); conta(a, false); assert.deepEqual(a, { selos: 7, toca: { grub: 1234 } });
   const z = { selos: 0, toca: null }; conta(z, true); conta(z, false); assert.equal(z.selos, 0); conta(undefined, true);
 });
+test('fôlego dos voos e dos jogos também fica cheio', () => { const S = fresh(); S.folego = { n: 0, at: 1 }; cidade(S, true); assert.ok(S.folego.n >= 5); const a = { selos: 0, jf: { n: 0, at: 1 } }; conta(a, true); assert.ok(a.jf.n >= 5); });
