@@ -2879,5 +2879,7 @@
  "Música desligada": "Music off",
  "Som desligado": "Sound off",
  "Som e música ligados": "Sound and music on",
- "Só efeitos, sem música": "Effects only, no music"
+ "Só efeitos, sem música": "Effects only, no music",
+ "{0} caiu!": "{0} is down!",
+ "{0} fugiu!": "{0} fled!"
 }

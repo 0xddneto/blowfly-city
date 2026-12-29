@@ -2879,5 +2879,7 @@
  "Música desligada": "Música desactivada",
  "Som desligado": "Sonido desactivado",
  "Som e música ligados": "Sonido y música activados",
- "Só efeitos, sem música": "Solo efectos, sin música"
+ "Só efeitos, sem música": "Solo efectos, sin música",
+ "{0} caiu!": "¡{0} ha caído!",
+ "{0} fugiu!": "¡{0} huyó!"
 }
