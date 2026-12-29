@@ -43,7 +43,7 @@ export const NOVOS = {
       if (!b.on && near(f, b, 2.6) && f.p.y - gy(f.p.x, f.p.z) < 5) { b.on = 1; solta(f, b.m); b.m.position.set(0, -2.9, .2); f.f.g.add(b.m); sfx.squish(); f.say = 'Peguei! Leve para o mar.'; f.sayT = 2; }
       const some = () => { if (b.on) f.f.g.remove(b.m); else solta(f, b.m); };
       if (b.on && Math.max(Math.abs(f.p.x), Math.abs(f.p.z)) > lim) { some(); f.n++; sfx.gush(); f.w.fx.spark(f.p.x, .4, f.p.z, '#8dff12', 60, 11, .34); f.shake = .5; if (f.n < f.act.g) f.nova(); return; }
-      if (b.t <= 0) { const q = b.on ? f.p : b.m.position; some(); sfx.boom(); f.shake = 1; f.w.fx.spark(q.x, q.y, q.z, '#ff7a2a', 70, 12, .35); f.w.ph.blast(q.x, q.z, 9, 9); if (b.on || near(f, b, 9)) f.hurt(b.on ? 34 : 16); f.say = 'Estourou! Tem outra armada.'; f.sayT = 2.2; f.nova(); }
+      if (b.t <= 0) { const q = b.on ? f.p : b.m.position; some(); sfx.boom(); f.shake = 1; f.w.fx.boom(q.x, q.y, q.z, { s: 2 }); f.w.ph.blast(q.x, q.z, 9, 9); if (b.on || near(f, b, 9)) f.hurt(b.on ? 34 : 16); f.say = 'Estourou! Tem outra armada.'; f.sayT = 2.2; f.nova(); }
     },
     clear(f) { if (f.bb?.on) f.f.g.remove(f.bb.m); f.bb = null; },
     goal: f => { const b = f.bb; if (!b) return null; if (!b.on) return new V(b.x, 1.6 + gy(b.x, b.z), b.z); const d = f.w.R + 5, p = f.p; return Math.abs(p.x) > Math.abs(p.z) ? new V(Math.sign(p.x || 1) * d, 2, p.z) : new V(p.x, 2, Math.sign(p.z || 1) * d); },
