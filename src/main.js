@@ -40,7 +40,7 @@ import { CLIMA, FISH, MIX, PETS, SKINS } from './extra.js';
 import { BLOW, GRUB, COMODO } from './guide.js';
 import { power, warPower } from './roles.js';
 import { degrau } from './season.js';
-import { PANELS13, novas, marcaVisto, falante, quemE } from './ui13.js';
+import { PANELS13, novas, marcaVisto, falante, quemE, esc } from './ui13.js';
 import { PANELS12, rumo, quemJoga, jogador, qualIlha, nfts } from './ui12.js';
 import { JOGOS, NIVEIS, aberto } from './jogos.js';
 import { ETAPAS, EVENTOS } from './vila.js';
@@ -252,7 +252,7 @@ const A = {
   start: async k => { deita(); gs.demo = 0; away = home = null; document.body.classList.remove('visit'); $('vis').hidden = true; u.fim = ''; setSlot(k); const C = load() || fresh(k !== 'pronta'); NET.demo(C, k === 'blow' ? [] : k === 'grub' ? [{ no: 42, n: 'Gorgulho' }, { no: 101, n: 'Meleca' }, { no: 733, n: 'Pururuca' }] : fresh().grubz, k); if (k === 'grub') return toca(); swap(C); A.enter(); },
   again: () => { if (net.mode === 'wallet') return; wipe(); NET.demoReset(); close(); return A.start(net.slot); }, toca: () => toca(),
   // ---- minha turma ----
-  virar: async q => { const id = q.slice(1); if (q[0] === 'G') { await toca(q); } else if (net.mode === 'wallet') { if (away || +id !== net.fly || !net.inCity) await A.city(id); } else if (away) await goHome(); u.cq = 0; if (panel) close(); toast(`Agora você controla ${quemE(q).n}`); },
+  virar: async q => { const id = q.slice(1); if (q[0] === 'G') { await toca(q); } else if (net.mode === 'wallet') { if (away || +id !== net.fly || !net.inCity) await A.city(id); } else if (away) await goHome(); u.cq = 0; if (panel) close(); toast(`Agora você controla ${esc(quemE(q).n)}`); },
   todos: async k => { const l = nft().filter(g => k === 'turno' ? g.place === 'ninho' && g.mora : ['exped', 'estagio', 'bico', 'turno'].includes(g.place) && g.end <= now()); let n = 0; for (const g of l) try { await NET.call(k === 'turno' ? 'post' : 'claim', k === 'turno' ? { id: g.id, place: 'turno' } : { id: g.id, at: net.fly }); n++; } catch (e) { toast(e.message, 1); break; } if (!away) { NET.apply(S); w.agents(S); } tocaSync(); if (net.mode !== 'wallet') persist(); if (n) { sfx.coin(); toast(k === 'turno' ? `Em turno: ${n}` : `Recebidos: ${n}`); } if (panel) draw(); guia(); },
   // ---- chat ----
   cvi: f => { u.vi = +f; u.cm = 0; draw(); papo('chat', {}, 1); }, cb: k => { u.cb = u.cb === k ? 0 : k; draw(); }, cm: i => { u.cm = u.cm === +i ? 0 : +i; draw(); }, cq: q => { u.cq = q; draw(); },

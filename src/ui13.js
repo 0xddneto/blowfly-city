@@ -6,7 +6,7 @@ import { JOBS } from './traits.js';
 import { VAGAS } from './vila.js';
 import { GIFS, EMOJIS, CHAT } from './chat.js';
 import { nfts, lares, qualIlha, jogador } from './ui12.js';
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), left = t => Math.max(0, (t - now()) / 1000);
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), left = t => Math.max(0, (t - now()) / 1000);
 const head = (t, s = '') => `<header><h2>${t}${s ? `<small>${s}</small>` : ''}</h2><button class="x" data-a="close" aria-label="Fechar">${ico('x')}</button></header>`;
 const GN = { danca: 'Dançando', pulo: 'Pulando', giro: 'Girando', choro: 'Chorando', festa: 'Festa', raiva: 'Com raiva', sono: 'Dormindo', oi: 'Oi', lanche: 'Lanchando', bundada: 'Bundada', voa: 'Voando', risada: 'Risada', nojo: 'Que nojo', amor: 'Amor', rei: 'Rei da ilha', nao: 'Não' };
 // Falas dos moradores simulados. As duas primeiras abrem a conversa.
