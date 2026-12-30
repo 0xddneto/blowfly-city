@@ -11,6 +11,7 @@ services:
       GRUBZ_CONTRACT: ${GRUBZ_CONTRACT:-}
       RPC_URL: ${RPC_URL:-}
       WC_PROJECT_ID: ${WC_PROJECT_ID:-}
+      POSSE_VALIDADE: ${POSSE_VALIDADE:-600}
     volumes: [dados:/dados]
   caddy:
     image: caddy:2-alpine

@@ -216,6 +216,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 @media(max-height:520px) and (orientation:landscape) and (max-width:600px){#dock{gap:2px}#dock button,#dock .fly{padding-inline:1px}}
 /* Urbanismo no celular deitado e estreito: a fileira de abas rola de lado, mas o botão de sair fica sempre à vista */
 @media(max-height:520px) and (orientation:landscape){#bar .hd>[data-a="done"]{position:sticky;right:0;box-shadow:-8px 0 0 var(--pl)}}
+@media(max-height:520px) and (orientation:landscape) and (max-width:790px){#bar .hd>[data-a="undo"]{font-size:0;gap:0;min-width:44px;justify-content:center}#bar .hd>[data-a="undo"] svg{width:22px;height:22px;margin:0}}
 /* Voo com o celular em pé: o título do ato desce para baixo do botão de sair, e o resto acompanha */
 @media(max-width:760px) and (orientation:portrait){.fly:not(.jogo) #hud .out{left:10px;top:10px}.fly:not(.jogo) #hud .t{top:58px;font-size:16px;white-space:nowrap}.fly:not(.jogo) #hud .bs{top:144px}.fly:not(.jogo) #hud .t:has(small)+.bs{top:174px}.fly:not(.jogo) #hud .al{top:158px}.fly:not(.jogo) #hud .say{top:38%}}
 /* Chefe no celular deitado e estreito: a barra encosta à esquerda, ao lado do botão de sair, para não encavalar o título do ato nem o desafio */

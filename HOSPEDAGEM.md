@@ -27,6 +27,10 @@ Preencha `GRUBZ_CONTRACT` e rode `docker compose up -d`. Se os nomes dos traits 
 
 Crie um projeto gratuito em dashboard.reown.com, libere o seu domínio e copie o Project ID para `WC_PROJECT_ID`. Sem ele, extensões de navegador e o navegador interno das carteiras continuam funcionando.
 
+## Dono do NFT
+
+O servidor relê os donos na Ethereum a cada minuto. Se a rede falhar, a última leitura boa vale por `POSSE_VALIDADE` segundos (600 por padrão, mínimo 120).
+
 ## Limites conhecidos
 
 - É um processo só, com SQLite. Não rode duas cópias do servidor com o mesmo banco.
