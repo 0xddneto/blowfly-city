@@ -9,15 +9,18 @@ import { climaBox, fachadas, itemExtra } from './ui5.js';
 import { CLIMA } from './extra.js';
 export const $ = i => document.getElementById(i);
 import { TAREFAS } from './tarefas.js';
+// Um estilo só: adesivo. Toda forma tem miolo de cor e contorno de 2,2 na tinta escura, na grade de 32. Traço solto (seta, sinal, onda)
+// recebe o mesmo contorno: a linha escura vai por baixo, 2,2 mais larga de cada lado.
 const k = 'stroke="#160e1f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+const tr = (d, cor, w = 3.4) => `<path d="${d}" fill="none" stroke="#160e1f" stroke-width="${+(w + 4.4).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const I = {
-  espada: `<path d="M26 4l2 2-2 5-11 11-5-5L21 6z" fill="#e8f0ff" ${k}/><path d="M7 15l10 10M9 23l-5 5" fill="none" stroke="#160e1f" stroke-width="6" stroke-linecap="round"/><path d="M7 15l10 10M9 23l-5 5" fill="none" stroke="#ff9d2e" stroke-width="3" stroke-linecap="round"/>`,
+  espada: `<path d="M26 4l2 2-2 5-11 11-5-5L21 6z" fill="#e8f0ff" ${k}/>${tr('M7 15l10 10M9 23l-5 5', '#ff9d2e', 3)}`,
   gota: `<path d="M16 3c6 8 10 12 10 17a10 10 0 01-20 0c0-5 4-9 10-17z" fill="#7ae0ff" ${k}/><path d="M11 20a5 5 0 005 5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`,
   jogo: `<path d="M9 10h14c6 0 7 14 4 15-3 2-5-4-7-4h-8c-2 0-4 6-7 4-3-1-2-15 4-15z" fill="#a45aff" ${k}/><path d="M10 13v5M7.500 15.500h5" fill="none" stroke="#fbeecb" stroke-width="2.600" stroke-linecap="round"/><circle cx="21" cy="14" r="1.800" fill="#b9ff2a"/><circle cx="24" cy="17" r="1.800" fill="#ff4a9e"/>`,
   vila: `<path d="M3 17l8-8 8 8v10H3z" fill="#ff9d2e" ${k}/><path d="M15 20l6-6 8 7v6H15z" fill="#b9ff2a" ${k}/><circle cx="11" cy="20" r="2.600" fill="#160e1f"/><path d="M22 27v-4" stroke="#160e1f" stroke-width="3"/>`,
-  inseto: `<path d="M10 9 7 5M22 9l3-4M8 17H3M29 17h-5M9 23l-5 4M23 23l5 4M9 12l-5-2M23 12l5-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><ellipse cx="16" cy="18" rx="8" ry="10" fill="#ff9a2e" stroke="#160e1f" stroke-width="2.5"/><path d="M16 13v15M9 14h14" stroke="#160e1f" stroke-width="2.5"/>`,
-  cheia: `<path d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7" fill="none" stroke="#b9ff2a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
-  baixa: `<path d="M16 4v14M9 13l7 7 7-7M5 26h22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  inseto: `${tr('M10 9 7.5 5.5M22 9l2.5-3.5M8 17H4M28 17h-4M9 23l-4.5 3.5M23 23l4.500 3.500M9 12l-4.500-1.800M23 12l4.500-1.800', '#fbeecb', 2)}<ellipse cx="16" cy="18" rx="8" ry="10" fill="#ff9a2e" ${k}/><path d="M16 13v15M9 14h14" fill="none" ${k}/>`,
+  cheia: tr('M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7', '#b9ff2a'),
+  baixa: tr('M16 4.500v13.500M9 13l7 7 7-7M5 26.500h22', '#fbeecb'),
   grub: `<circle cx="16" cy="16" r="12" fill="#b9ff2a" ${k}/><circle cx="16" cy="16" r="8" fill="#7ad01a"/><path d="M20 12c-6-3-9 0-6 3s6 2 5 5-6 2-8 0M16 8v16" fill="none" stroke="#160e1f" stroke-width="2.6" stroke-linecap="round"/>`,
   sucata: `<path d="M13 3h6l1 4 4 2 4-1 2 5-3 3 1 4-1 5-5 0-3 4h-6l-2-4-5-1-2-5 3-3-2-4 3-5 4 0z" fill="#ff9d2e" ${k}/><circle cx="16" cy="16" r="5" fill="#3b2954" ${k}/>`,
   gosma: `<path d="M16 3c5 7 9 11 9 17a9 9 0 0 1-18 0c0-6 4-10 9-17z" fill="#8dff12" ${k}/><path d="M12 20c0 3 2 5 4 5" stroke="#eaffb0" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
@@ -30,24 +33,24 @@ const I = {
   bolsa: `<path d="M6 12c0-4 3-5 10-5s10 1 10 5v15c0 2-1 3-3 3H9c-2 0-3-1-3-3z" fill="#c08a5a" ${k}/><path d="M11 8V5c0-2 10-2 10 0v3M6 17h20M13 15h6v6h-6z" fill="#ffd04a" ${k}/>`,
   enxame: `<path d="M16 2l12 7v14l-12 7-12-7V9z" fill="#ffb02a" ${k}/><path d="M16 9l6 3.500v7L16 23l-6-3.500v-7z" fill="#7a4a10" ${k}/><circle cx="13.500" cy="15" r="2.600" fill="#ff2f4a"/><circle cx="18.500" cy="15" r="2.600" fill="#ff2f4a"/>`,
   onda: `<path d="M2 27c0-13 7-20 15-20 6 0 10 4 10 8-4-3-9-1-9 4 0 4 4 6 12 5v5H2z" fill="#8dff12" ${k}/><circle cx="25" cy="6" r="2.600" fill="#eaffb0" ${k}/>`,
-  casa: `<path d="M4 28V15l9-8v5l9-8v24z" fill="#ff6a3a" ${k}/><path d="M9 18h5v5H9zM17 16h4v4h-4z" fill="#ffe08a" ${k}/><path d="M25 8v14M21 12h8" stroke="#b9ff2a" stroke-width="4" stroke-linecap="round"/>`,
-  subir: `<path d="M3 28h8v-7h9v-8h9v15z" fill="#b0705a" ${k}/><path d="M10 13V3M5.500 8L10 3l4.500 5" stroke="#8dff12" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-  descer: `<path d="M3 28h8v-7h9v-8h9v15z" fill="#5a4478" ${k}/><path d="M10 3v10M5.500 8L10 13l4.500-5" stroke="#ff8a2a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-  nivelar: `<path d="M3 18h26v10H3z" fill="#8d7f98" ${k}/><path d="M4 9h24M8 5L4 9l4 4M24 5l4 4-4 4" stroke="#ffd04a" stroke-width="2.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  casa: `<path d="M4 28V15l9-8v5l9-8v24z" fill="#ff6a3a" ${k}/><path d="M9 18h5v5H9zM17 16h4v4h-4z" fill="#ffe08a" ${k}/>${tr('M23.500 6v9M19 10.500h9', '#b9ff2a', 2.8)}`,
+  subir: `<path d="M3 28h8v-7h9v-8h9v15z" fill="#b0705a" ${k}/>${tr('M10 14V4.500M5.500 9L10 4.500l4.500 4.500', '#8dff12', 2.6)}`,
+  descer: `<path d="M3 28h8v-7h9v-8h9v15z" fill="#5a4478" ${k}/>${tr('M10 4.500V14M5.500 9.500L10 14l4.500-4.500', '#ff8a2a', 2.6)}`,
+  nivelar: `<path d="M3 18h26v10H3z" fill="#8d7f98" ${k}/>${tr('M4.500 9h23M8.500 5l-4 4 4 4M23.500 5l4 4-4 4', '#ffd04a', 2.4)}`,
   rua: `<path d="M12 4h8l6 24H6z" fill="#6a5f86" ${k}/><path d="M16 7v4M16 14v5M16 22v5" stroke="#ffd04a" stroke-width="2.6" stroke-linecap="round"/>`,
   corrego: `<path d="M3 10c5-5 8 4 13 0s8 4 13 0v14c-5 4-8-4-13 0s-8-4-13 0z" fill="#8dff12" ${k}/><path d="M6 17c4-3 7 3 10 0s7 3 10 0" stroke="#2f7a0a" stroke-width="2.400" fill="none"/>`,
   worm: `<path d="M6 27c-4-6 2-10 6-9 0-9 3-14 9-14 7 0 8 7 5 11-3 5-4 13-11 13z" fill="#ff9ab8" ${k}/><circle cx="19" cy="11" r="3.300" fill="#fff" ${k}/><circle cx="20" cy="11" r="1.200" fill="#160e1f"/><path d="M10 19c3 1 5 4 5 8" stroke="#160e1f" stroke-width="1.800" fill="none"/>`,
   lista: `<path d="M6 5h20v24H6z" fill="#fbeecb" ${k}/><path d="M12 3h8v5h-8z" fill="#ff4a9e" ${k}/><path d="M10 14l2 2 3-4M10 22l2 2 3-4M18 15h5M18 23h5" stroke="#3a8a1a" stroke-width="2.400" fill="none"/>`,
-  loja: `<path d="M6 12h20l2 17H4z" fill="#ff4a9e" ${k}/><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" ${k}/><circle cx="13" cy="20" r="2" fill="#fff"/><circle cx="19" cy="20" r="2" fill="#fff"/>`,
+  loja: `${tr('M11 14V9a5 5 0 0 1 10 0v5', '#fbeecb', 2)}<path d="M6 12h20l2 17H4z" fill="#ff4a9e" ${k}/><circle cx="13" cy="20" r="2" fill="#fff"/><circle cx="19" cy="20" r="2" fill="#fff"/>`,
   mosca: `<ellipse cx="7" cy="18" rx="6" ry="4" fill="#fff" transform="rotate(28 7 18)" ${k}/><ellipse cx="25" cy="18" rx="6" ry="4" fill="#fff" transform="rotate(-28 25 18)" ${k}/><circle cx="16" cy="16" r="9" fill="#7a5348" ${k}/><circle cx="11.500" cy="14" r="4.600" fill="#ff2f4a" ${k}/><circle cx="20.500" cy="14" r="4.600" fill="#ff2f4a" ${k}/><path d="M12 22h8" ${k}/>`,
   ilha: `<path d="M3 21c3-9 7-12 13-12s10 3 13 12z" fill="#c08a5a" ${k}/><path d="M7 16c2-5 5-7 9-7s7 2 9 7c-3 2-5-1-8 1s-6 1-10-1z" fill="#8dff12" ${k}/><path d="M2 22c4-3 6 2 10 0s6 2 9 0 6 1 9 0v6H2z" fill="#7a3ad0" ${k}/>`,
   oficina: `<path d="M4 27l11-12 4 4L8 30z" fill="#a06a3f" ${k}/><path d="M13 9l6-6 10 10-4 4-3-2-4 4-5-5 3-3z" fill="#c9c3cf" ${k}/><circle cx="24" cy="24" r="5" fill="#8dff12" ${k}/>`,
-  lua: `<path d="M21 4a12 12 0 1 0 7 17A11 11 0 0 1 21 4z" fill="#ffd86a" ${k}/>`, som: `<path d="M5 12h5l7-6v20l-7-6H5z" fill="#fbeecb" ${k}/><path d="M21 11c3 3 3 7 0 10M25 8c5 5 5 11 0 16" fill="none" stroke="#b9ff2a" stroke-width="2.600"/>`, mudo: `<path d="M5 12h5l7-6v20l-7-6H5z" fill="#fbeecb" ${k}/><path d="M21 12l8 8M29 12l-8 8" stroke="#ff4a3a" stroke-width="3"/>`,
-  mais: `<path d="M16 6v20M6 16h20" stroke="#fbeecb" stroke-width="5" stroke-linecap="round"/>`, menos: `<path d="M6 16h20" stroke="#fbeecb" stroke-width="5" stroke-linecap="round"/>`, gira: `<path d="M25 11a11 11 0 1 0 2 8M26 4v8h-8" fill="none" stroke="#fbeecb" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round"/>`, video: `<path d="M4 12h24v16H4zM4 12l3-7 22 4-1 3z" fill="#fbeecb" ${k}/><path d="M11 6l-2 6M18 7l-2 5" ${k}/>`,
+  lua: `<path d="M21 4a12 12 0 1 0 7 17A11 11 0 0 1 21 4z" fill="#ffd86a" ${k}/>`, som: `<path d="M5 12h5l7-6v20l-7-6H5z" fill="#fbeecb" ${k}/>${tr('M20.500 11.500c2.600 2.800 2.600 6.200 0 9M24 8.500c4.600 4.600 4.600 10.400 0 15', '#b9ff2a', 2.4)}`, mudo: `<path d="M5 12h5l7-6v20l-7-6H5z" fill="#fbeecb" ${k}/>${tr('M20.500 12.500l7 7M27.500 12.500l-7 7', '#ff4a3a', 2.8)}`,
+  mais: tr('M16 6v20M6 16h20', '#fbeecb', 4.6), menos: tr('M6 16h20', '#fbeecb', 4.6), gira: tr('M25 11.500a10.500 10.500 0 1 0 1.800 7.500M25.500 4.500v7.500H18', '#fbeecb'), video: `<path d="M4 12h24v16H4zM4 12l3-7 22 4-1 3z" fill="#fbeecb" ${k}/><path d="M11 6l-2 6M18 7l-2 5" ${k}/>`,
   mapa: `<circle cx="16" cy="16" r="13" fill="#7a3ad0" ${k}/><path d="M8 12c2-4 7-4 8-1s-3 5-6 4-3-1-2-3zM18 19c3-2 7-1 6 2s-6 3-7 1 0-2 1-3zM20 7c2 0 4 2 3 3s-3 0-4-1 0-2 1-2z" fill="#8dff12" ${k}/>`, estrela: `<path d="M16 3l4 8.500 9 1-6.700 6 1.900 9L16 23l-8.200 4.500 1.900-9L3 12.500l9-1z" fill="#ffd04a" ${k}/>`,
   mover: `<path d="M16 3l4 5h-3v6h6v-3l5 5-5 5v-3h-6v6h3l-4 5-4-5h3v-6H9v3l-5-5 5-5v3h6V8h-3z" fill="#b9ff2a" ${k}/>`, lixo: `<path d="M7 10h18l-2 19H9zM5 6h22v4H5zM13 3h6v3h-6z" fill="#ff4a3a" ${k}/>`, volta: `<path d="M13 3L2 13l11 10v-6c8 0 13 3 15 12 4-13-4-20-15-20z" fill="#ffd86a" ${k}/>`,
   pa: `<path d="M13 12l4 4L8 29l-5-4z" fill="#a06a3f" ${k}/><path d="M6 8C13 1 25 5 28 20l-3 1C21 13 15 10 7 12z" fill="#c9d4e0" ${k}/>`,
-  raio: `<path d="M18 2L6 18h8l-2 12 13-17h-8z" fill="#ffd04a" ${k}/>`, x: `<path d="M7 7l18 18M25 7L7 25" stroke="#fbeecb" stroke-width="5" stroke-linecap="round"/>`,
+  raio: `<path d="M18 2L6 18h8l-2 12 13-17h-8z" fill="#ffd04a" ${k}/>`, x: tr('M7.500 7.500l17 17M24.500 7.500l-17 17', '#fbeecb', 4.6),
 };
 import { subBox } from './ui7.js';
 import { feira } from './ui9.js';

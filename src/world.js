@@ -64,12 +64,19 @@ export class World {
   stepRise(dt) { const u = this.up, c = this.chunks[u.i], [x, z] = pPos(u.i); u.t += dt; const k = Math.min(1, u.t / 2.8), e = 1 - (1 - k) ** 3; if (c) c.a.position.y = c.b.position.y = c.d.position.y = -9.5 * (1 - e) + (k < 1 ? Math.sin(u.t * 40) * .08 * (1 - k) : 0); this.shk = Math.max(this.shk, (1 - k) * .55);
     if (k < 1 && this.fr % 3 === 0) { const a = Math.random() * 6.28, q = 10.5 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), v = VENOM[this.S.sea].hex; this.fx.burst(x + Math.cos(a) * q, SEA + .4, z + Math.sin(a) * q, Math.random() < .5 ? '#b8a0a8' : '#9ad86a', 5, 3.5, 1.5); this.fx.spark(x + Math.cos(a) * q, SEA + .4, z + Math.sin(a) * q, v, 14, 8, .3, SEA); }
     if (k === 1) { this.up = null; if (c) c.a.position.y = c.b.position.y = c.d.position.y = 0; this.fx.burst(x, .4, z, '#d8c8b0', 30, 11, 1.8); this.ph.blast(x, z, 16, 6); } }
+  // Pincel arrastado: os tiles de vários toques viram uma sincronização só, feita no começo de um quadro (flush).
+  // Se a última custou caro, a próxima espera três vezes esse tempo, até 120 ms: entre uma e outra a câmera e o fantasma seguem soltos.
+  syncSoon(S, tiles) { const p = this.pend; if (p && p.S === S) p.tiles.push(...tiles); else this.pend = { S, tiles: [...tiles] }; }
+  flush(ja) { const p = this.pend; if (!p || !ja && performance.now() < this.syncAt) return; this.pend = null; this.sync(p.S, p.tiles); }
   sync(S, tiles, full = true) {
-    this.S = TS = S; if (full) this.ground(S, tiles);
+    const t0 = performance.now(), p = this.pend; this.pend = null; this.S = TS = S;
+    if (p && p.S === S) { if (!full) this.ground(S, p.tiles); else if (tiles) tiles = [...p.tiles, ...tiles]; } // o que o pincel deixou para depois entra junto; se a cidade trocou, não vale mais
+    if (full) this.ground(S, tiles);
     const seen = new Set(); for (const b of S.b) { seen.add(b.id); this.syncB(b); } for (const [id, o] of this.bs) if (!seen.has(id)) { this.scene.remove(o.g); this.bs.delete(id); }
     const sd = new Set(); for (const d of S.deco) { sd.add(d.id); this.syncD(d); } for (const [id, o] of this.ds) if (!sd.has(id)) { this.scene.remove(o.g); this.ds.delete(id); this.ph.remove(id); }
     this.ph.rebuild(S); this.cables(S); this.paintGlow(S); this.agents(S); this.fl = G.flow(S); tune.crop = 1 + .1 * G.tec(S, 'horta'); this.falls = []; for (let i = 0; i < N * N; i++) if (this.fl.dist[i] === 0) { const x = i % N, z = i / N | 0, [a, b] = this.fl.dir(x, z); this.falls.push([wx(x) + a * 2.7, wx(z) + b * 2.7, VENOM[S.canal[i]].hex]); } this.casc = G.cascades(S, this.fl).map(c => { const [a, b] = G.SIDE[c.s]; return [wx(c.x) + a * 1.5, wx(c.z) + b * 1.5, VENOM[S.canal[G.id(c.x, c.z)]].hex, (G.alt(S, c.x, c.z) - c.h) * LH - .5, b, a, c.h]; }); this.juke = S.deco.filter(d => d.t === 'jukebox').map(d => [wx(d.x), wx(d.z), this.ds.get(d.id)]); U.uSea.value.set(...VENOM[S.sea].col); this.mix = mixes(S).map(m => [m.x * T - H, m.z * T - H, MIX[m.k].hex]);
     const pt = new Set(); for (const d of S.deco) if (PETS[d.t]) { pt.add(d.id); let o = this.pets.get(d.id); if (!o) { o = { m: this.mesh(thing(d.t)), a: Math.random() * 6, go: [], u: 0 }; this.scene.add(o.m); this.pets.set(d.id, o); } o.t = d.t; o.hx = wx(d.x); o.hz = wx(d.z); } for (const [id, o] of this.pets) if (!pt.has(id)) { this.scene.remove(o.m); this.pets.delete(id); }
+    const t1 = performance.now(); this.syncAt = t1 + Math.min(120, (t1 - t0) * 3);
   }
   syncB(b, lv = b.L) {
     let o = this.bs.get(b.id); const [x, z] = bPos(b), y0 = G.alt(this.S, b.x, b.z) * LH; if (!o) { o = { g: new THREE.Group(), s: 1, v: 0, x, z, y0 }; this.bs.set(b.id, o); this.scene.add(o.g); o.g.position.set(x, y0, z); }
@@ -87,7 +94,8 @@ export class World {
   }
   // Fios com lâmpadas nascem sozinhos entre postes próximos e alinhados.
   cables(S) {
-    const k = new Kit(3), ps = S.deco.filter(d => d.t === 'poste').map(d => ({ d, p: decoPos('poste', d.x, d.z, d.s) })), done = new Set(); let n = 0;
+    const ps = S.deco.filter(d => d.t === 'poste').map(d => ({ d, p: decoPos('poste', d.x, d.z, d.s) })), sig = ps.map(a => a.d.id + ':' + a.p.join()).join('|'); if (sig === this.cabSig && this.cable) return; this.cabSig = sig; // postes no mesmo lugar e na mesma altura: os fios são os mesmos, não refaz a malha
+    const k = new Kit(3), done = new Set(); let n = 0;
     for (const a of ps) { const near = ps.filter(b => b !== a && Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) < 13).sort((b, c) => Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) - Math.hypot(a.p[0] - c.p[0], a.p[2] - c.p[2])).slice(0, 2);
       for (const b of near) { const key = [a.d.id, b.d.id].sort().join(); if (done.has(key)) continue; done.add(key); n++; const ay = a.p[1] + 2.32, by = b.p[1] + 2.32, A = [a.p[0], ay, a.p[2]], Z = [b.p[0], by, b.p[2]], len = Math.hypot(A[0] - Z[0], A[2] - Z[2]), sag = len * .07, at = u => [lerp(A[0], Z[0], u), lerp(ay, by, u) - sag * 4 * u * (1 - u), lerp(A[2], Z[2], u)];
         k.tube('plain', C.ink, [0, .25, .5, .75, 1].map(at), .025, { seg: 4, sv: 10, soft: .4 }); const m = Math.floor(len / 1.1); for (let i = 1; i < m; i++) { const q = at(i / m); k.sph('plain', ['#ffd04a', '#ff5ab0', '#8dff2a', '#5ae8ff'][(i + n) % 4], .085, q[0], q[1] - .1, q[2], { em: 3, seg: 6, sv: 4, soft: .4 }); } } }

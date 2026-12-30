@@ -23,7 +23,7 @@ export const RODIZIO = Object.keys(EVENTOS), EV_PAGA = 50, EV_SELO = 2, EV_CHEFE
 export const AJUDA = 5, AJUDA_CORTE = .05;
 // Roça própria do Grub: 4 canteiros na Toca. c: custo em $GRUBZ, v: colheita em $GRUBZ. O tempo é o do canteiro da cidade.
 export const HORTA = 4, PLANTA = { cogu: { c: 4, v: 9 }, olho: { c: 10, v: 22 }, tent: { c: 20, v: 46 } }, horaCrop = c => CROPS[c].s * PACE.crop * 1000;
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), numG = id => +id.slice(1);
+const has = (o, k) => (typeof k === 'string' || Number.isInteger(k)) && Object.prototype.hasOwnProperty.call(o, k), numG = id => +id.slice(1);
 export const evAgora = (f, now) => { const c = PACE.vila.ev * 1000, n = Math.floor(now / c), at = n * c, end = at + PACE.vila.dura * 1000; return { n, k: RODIZIO[(n + f) % RODIZIO.length], end, prox: at + c, on: now < end }; };
 export const moradores = (db, f) => Object.keys(db.grub).filter(id => id[0] === 'G' && db.grub[id].mora === f);
 const SIMN = ['Cascudo', 'Biduca', 'Remela', 'Tripa', 'Casquinha', 'Grude', 'Bagaço'];
@@ -91,7 +91,9 @@ export function vila(H) {
     jogou(db, who, now, { s, at }) {
       const a = accOf(db, who.acc), J = a.jg; if (!J) no('Nenhuma partida aberta'); a.jg = null; const el = (now - J.at) / 1000; if (!Number.isInteger(s) || s < 0 || s > 3) no('Resultado inválido'); if (s && el < 12) no('Partida rápida demais'); if (el > 600) no('Esta partida já venceu'); if (!s) return { jogo: J.k, st: 0, v: 0 };
       if (J.id) meu(db, who, now, J.id); const l = (a.jogos ||= {})[J.k] ||= [], old = l[J.n - 1] || 0, junto = JOGOS[J.k].q === 'junto', F = fol(a, now), cheio = F.n > 0; let v = novoPay(J.n, Math.max(0, s - old)), selo = old ? 0 : seloPay(J.n); if (cheio) { F.n--; v += jogoPay(J.n, s, junto); } l[J.n - 1] = Math.max(old, s);
-      if (J.id) { const t = tocaOf(db, who); t.grub += v; a.selos += selo; t.st.jogo = (t.st.jogo || 0) + 1; row(db, who, J.id).xp += 3 * s; } else { const c = db.city[J.f]; v = Math.round(v * (1 + .25 * ((c?.S?.b?.find(b => b.t === 'sede')?.L || 1) - 1))); paga(db, who, { grub: v, selo }, at || J.f); if (c?.owner === who.acc && c.S?.st) { c.S.st.jogo = (c.S.st.jogo || 0) + 1; touch(db, 'city', J.f); } }
+      // Partida que vale: gastou fôlego ou trouxe estrela nova. Repetir sem uma coisa nem outra não rende experiência nem ponto de temporada.
+      const vale = cheio || s > old;
+      if (J.id) { const t = tocaOf(db, who); t.grub += v; a.selos += selo; if (vale) { t.st.jogo = (t.st.jogo || 0) + 1; row(db, who, J.id).xp += 3 * s; } } else { const c = db.city[J.f]; v = Math.round(v * (1 + .25 * ((c?.S?.b?.find(b => b.t === 'sede')?.L || 1) - 1))); paga(db, who, { grub: v, selo }, at || J.f); if (vale && c?.owner === who.acc && c.S?.st) { c.S.st.jogo = (c.S.st.jogo || 0) + 1; touch(db, 'city', J.f); } }
       const pts = junto && J.f && db.city[J.f]?.owner ? soma1(db, J.f, J.k, J.id || CHEFE, s * 10, now) : 0; if (pts && J.id) { const t = tocaOf(db, who), q = J.k === 'roca' ? 'roca' : 'evento'; t.st[q] = (t.st[q] || 0) + 1; } return { jogo: J.k, st: s, v, selo, low: !cheio, pts, f: J.f };
     },
   };

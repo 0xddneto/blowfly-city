@@ -17,13 +17,13 @@ import { ajustes } from './ajuste.js';
 import { ENFEITES, FESTA_XP, festaCost, festaSelos, festaFalta, monuCost } from './lar.js';
 import { style, hqLevel } from './grid.js';
 import { vila } from './vila.js';
-import { Rule, advance, cityAct, mapHash, light } from './city.js';
+import { Rule, advance, cityAct, mapHash, light, herda } from './city.js';
 export { Rule };
 const no = m => { throw new Rule(m); };
 const PRIMEIRO = 3; // segundos do primeiro bico, estágio e turno: o tutorial nunca espera um Grub voltar
 export const newDb = () => ({ acc: {}, grub: {}, city: {}, swarm: {}, mkt: {}, ilha: {}, chat: {}, meta: { x: { seq: 0 } } });
 const touch = (db, k, i) => { (db.dirty ||= new Set()).add(k + ':' + i); return db[k][i]; };
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const has = (o, k) => (typeof k === 'string' || Number.isInteger(k)) && Object.prototype.hasOwnProperty.call(o, k);
 const LN = ['Zoinho', 'Pelanca', 'Mucilon'];
 const accOf = (db, a) => { db.acc[a] ||= { selos: 0, chest: {}, swarm: null }; return touch(db, 'acc', a); };
 // Toca: a casa de quem tem Grub. Saldo e cômodos são da conta; nível é da NFT.
@@ -152,7 +152,7 @@ const ops = {
     const [a, b] = passo(t, roster(db, who, now).filter(g => !g.larva)); if (a < b) no('Ainda não terminou'); const p = t.kit ? contoPay(o.i) : { grub: 0, selo: 0 }; o.i++; o.b = null; t.grub += p.grub; accOf(db, who.acc).selos += p.selo; return { conto: 'fim', premio: p };
   },
   descer(db, who, now) { const t = tocaOf(db, who); t.sub ||= sub.newCave(now, who.grubz[0].id * 13 + 7); },
-  cavar(db, who, now, { f, x, z }) { const t = tocaOf(db, who), C = t.sub ||= sub.newCave(now, who.grubz[0].id * 13 + 7), why = sub.whyDig(C, f, x, z, now); if (why) no(why); const r = sub.dig(C, f, x, z, now), v = sub.digToca(r.v, f); t.grub += v; tick1(t, 'cava'); return { ...r, achado: v }; },
+  cavar(db, who, now, { f, x, z }) { if (![f, x, z].every(Number.isInteger) || f < 0 || f > 2 || x < 0 || z < 0 || x >= sub.CN || z >= sub.CN) no('Lugar inválido'); const t = tocaOf(db, who), C = t.sub ||= sub.newCave(now, who.grubz[0].id * 13 + 7), why = sub.whyDig(C, f, x, z, now); if (why) no(why); const r = sub.dig(C, f, x, z, now), v = sub.digToca(r.v, f); t.grub += v; tick1(t, 'cava'); return { ...r, achado: v }; },
   fossil(db, who) { const t = tocaOf(db, who), C = t.sub; if (!C || C.fo.length < sub.FOSSEIS.length) no('Ainda faltam fósseis'); if (C.pr) no('Prêmio já recebido'); C.pr = 1; t.grub += sub.FOSSIL_TOCA; accOf(db, who.acc).selos += 5; return { achado: sub.FOSSIL_TOCA }; },
   // Presente diário: quem visita e quem recebe ganham. Um por cidade e no máximo 5 por dia, dos dois lados.
   gift(db, who, now, { fly, at }) {
@@ -182,7 +182,7 @@ const vi = vila({ no, touch, row, roster, accOf, tocaOf, give, paga, short: a =>
 export const vilaSim = (db, who, f, now) => vi.simula(db, who, f, now);
 // Entrega algo a uma cidade e deixa um recado para o dono ver quando abrir.
 function give(db, f, r, note) { const S = touch(db, 'city', f).S; for (const k in r) S.res[k] = (S.res[k] || 0) + r[k]; (S.mail ||= []).unshift({ ...note, r }); S.mail.length = Math.min(12, S.mail.length); }
-export function act(db, who, now, op, args = {}) { tick(db, now); if (!has(ops, op)) no('Ação inválida'); season(db, who, now); vi.ops.chegar(db, who, now); const out = ops[op](db, who, now, args || {}) || {}; return { ...out, me: view(db, who, now) }; }
+export function act(db, who, now, op, args = {}) { tick(db, now); if (!has(ops, op)) no('Ação inválida'); if (args !== null && (typeof args !== 'object' || Array.isArray(args))) no('Dados inválidos'); season(db, who, now); vi.ops.chegar(db, who, now); const out = ops[op](db, who, now, args || {}) || {}; return { ...out, me: view(db, who, now) }; }
 
 // ---- Cerco ----
 function siege(s, now) { s.cyc++; const n = s.members.filter(m => m.from <= s.cyc).length; s.turn = 1; s.hp = s.max = Math.round(12 * Math.max(1, n) * 1.12 ** (s.stage - 1)); s.end = now + PACE.turn * 1000; s.part = {}; }
@@ -232,7 +232,7 @@ export function openCity(db, who, now, fly) {
   const f = mineFly(who, fly); let c = db.city[f];
   if (!c) { const S = fresh(true); S.grubz = []; S.t = now; S.tide.at = now + PACE.tide.first * 1000; S.bio = S.bio.map(() => f % 5); S.no = f; c = db.city[f] = { owner: who.acc, S }; touch(db, 'city', f); }
   else if (c.owner !== who.acc) { for (const l of Object.values(db.mkt || {})) if (l.fly === f) peca(db, l); // vendida: mapa, prédios e peças ficam. Saldo volta ao inicial, para a moeda nunca ser vendida com a NFT.
-    c.owner = who.acc; c.S.res = { ...Object.fromEntries(Object.entries(c.S.res).filter(([k]) => k.startsWith('i_'))), ...START }; for (const b of c.S.b) { b.acc = 0; b.up = null; } Object.assign(c.S, { craft: null, fly: null, mail: [], overtime: 0, t: now }); touch(db, 'city', f); }
+    c.owner = who.acc; c.S.res = { ...Object.fromEntries(Object.entries(c.S.res).filter(([k]) => k.startsWith('i_'))), ...START }; for (const b of c.S.b) { b.acc = 0; b.up = null; } Object.assign(c.S, { craft: null, fly: null, mail: [], overtime: 0, t: now }); herda(c.S); touch(db, 'city', f); }
   const S = c.S, away = Math.max(0, (now - S.t) / 1000); settle(db, who, f, now); return { S, away, h: mapHash(S) };
 }
 // Lote de ações vindo do navegador. Roda uma a uma; na primeira recusa, para e devolve a cidade verdadeira.

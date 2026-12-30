@@ -81,9 +81,21 @@ export class Kit {
     if (o.back) this.quad('sign' + (i >> 2), col, [w / 2, 0, -.18], [-w / 2, 0, -.18], [-w / 2, h, -.18], [w / 2, h, -.18], { em: o.em ?? 2.2, uv: U });
     return this.pop();
   }
-  geo() {
+  // junta = true: pontos iguais em tudo (lugar, normal, textura, cor e material) viram um só, e a malha sai com índice.
+  // Só para quem pede: há código na cidade que emenda os atributos de duas malhas e conta com três pontos por triângulo.
+  geo(junta = false) {
     const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
+    if (junta) return this.soldada(g);
     g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('color', F(this.c, 3)); g.setAttribute('aMat', F(this.m, 4));
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  }
+  soldada(g) {
+    const S = [[this.p, 3], [this.n, 3], [this.u, 2], [this.c, 3], [this.m, 4]], W = 15, N = this.p.length / 3, a = new Float32Array(N * W); let o = 0;
+    for (const [l, w] of S) { for (let i = 0; i < N; i++) for (let j = 0; j < w; j++) a[i * W + o + j] = l[i * w + j]; o += w; }
+    // Compara os bits de cada número: só solda o que é idêntico, então a imagem não muda.
+    const u = new Uint32Array(a.buffer), mapa = new Map(), de = [], ind = new Uint32Array(N), igual = (x, y) => { for (let j = 0; j < W; j++) if (u[x * W + j] !== u[y * W + j]) return false; return true; };
+    for (let i = 0; i < N; i++) { let h = 2166136261; for (let j = 0; j < W; j++) h = Math.imul(h ^ u[i * W + j], 16777619); h >>>= 0; let c = mapa.get(h); while (c !== undefined && !igual(de[c], i)) { h = (h + 1) >>> 0; c = mapa.get(h); } if (c === undefined) { c = de.length; de.push(i); mapa.set(h, c); } ind[i] = c; }
+    const n = de.length; o = 0; for (const [nome, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['aMat', 4]]) { const b = new Float32Array(n * w); for (let i = 0; i < n; i++) for (let j = 0; j < w; j++) b[i * w + j] = a[de[i] * W + o + j]; g.setAttribute(nome, new THREE.BufferAttribute(b, w)); o += w; }
+    g.setIndex(new THREE.BufferAttribute(n > 65535 ? ind : Uint16Array.from(ind), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }

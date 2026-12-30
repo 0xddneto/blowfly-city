@@ -11,7 +11,7 @@ import { flight, campPay, whyCamp, dailyPay, desPay } from './campaign.js';
 import * as sub from './cave.js';
 import * as ralo from './ralo.js';
 export class Rule extends Error { }
-const no = m => { throw new Rule(m); }, has = Object.hasOwn, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, DAY = 864e5;
+const no = m => { throw new Rule(m); }, has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, DAY = 864e5;
 const stat = (S, k, v = 1) => S.st[k] = (S.st[k] || 0) + v, add = (S, o) => { for (const k in o) S.res[k] = (S.res[k] || 0) + o[k]; return o; };
 const bill = (S, c) => { if (!afford(S, c)) no('Faltam recursos'); pay(S, c); };
 const bld = (S, id) => S.b.find(b => b.id === +id) || no('Prédio não encontrado'), dec = (S, id) => S.deco.find(d => d.id === +id) || no('Peça não encontrada');
@@ -41,13 +41,29 @@ function rush(S, now, s) { if (!PACE.acel) return; const d = Math.floor(now / DA
 
 // ---- desfazer: fica na memória e vale só para a edição em curso ----
 const undos = new WeakMap(), stack = S => { let u = undos.get(S); if (!u) undos.set(S, u = []); return u; };
-const snap = (S, id) => { const u = stack(S); if (id !== undefined && u.at(-1)?.id === id) return; u.push({ id, s: JSON.stringify([S.road, S.canal, S.b.map(b => [b.id, b.x, b.z, b.r]), S.deco, G.alts(S)]), d: {} }); if (u.length > 40) u.shift(); };
+// O que veio com a cidade não custou nada: rua, córrego e peça do começo, e o córrego que nasce junto com um terreno novo. Tirar isso não devolve nada.
+// S.casa guarda o que ainda é "da casa": u = primeiro número de peça comprada, r e c = casas de rua e de córrego que nunca foram pagas,
+// v = veneno que o dono atual pagou em cima de um córrego da casa (casa -> nível): esse volta quando o córrego sai.
+let KIT = null; const kit = () => KIT ||= (F => ({ u: F.uid, r: F.road, c: F.canal }))(fresh());
+const daCasa = S => S.casa ||= (K => { const l = (a, b) => a.reduce((o, v, i) => { if (v && b[i]) o.push(i); return o; }, []); return { u: K.u, r: l(S.road, K.r), c: l(S.canal, K.c) }; })(kit());
+const gratis = (l, i) => { const k = l.indexOf(i); if (k < 0) return false; l.splice(k, 1); return true; };
+const snap = (S, id) => { const u = stack(S); if (id !== undefined && u.at(-1)?.id === id) return; u.push({ id, s: JSON.stringify([S.road, S.canal, S.b.map(b => [b.id, b.x, b.z, b.r]), S.deco, G.alts(S), daCasa(S)]), d: {} }); if (u.length > 40) u.shift(); };
 const spend = (S, c, back) => { pay(S, c, back ? 1 : -1); const d = stack(S).at(-1).d; for (const k in c) d[k] = (d[k] || 0) + (back ? c[k] : -c[k]); };
 export const undoCount = S => stack(S).length;
 const KEEP = new Set(['collect', 'junk', 'loot', 'order', 'swap', 'claim', 'tox', 'paint', 'relevo', 'place', 'move', 'undo', 'mail', 'guia', 'cast', 'reel', 'mix', 'album', 'visita', 'cavar', 'subcol']);
 export const worth = d => { const o = { ...D[d.t].c }; for (let l = 1; l < (d.L || 1); l++) for (const [k, v] of Object.entries(decoUp(d.t, l))) o[k] = (o[k] || 0) + v; return o; }; // remover devolve a peça e as evoluções dela
+// O que a cidade recebe ao tirar a peça. A do começo (ou herdada do dono anterior) não devolve o preço dela: devolve só as evoluções pagas por quem está aqui.
+// Peça que veio da mochila (fabricada, troféu) volta para a mochila sempre: ela é a própria peça, não saldo.
+export const volta = (S, d) => { const o = {}, soma = c => { for (const [k, v] of Object.entries(c)) o[k] = (o[k] || 0) + v; }, c = D[d.t].c;
+  soma(d.id < daCasa(S).u ? Object.fromEntries(Object.entries(c).filter(([k]) => k.startsWith('i_'))) : c); for (let l = Math.max(1, d.h || 1); l < (d.L || 1); l++) soma(decoUp(d.t, l)); return o; };
+// Cidade que mudou de dono: tudo o que está no mapa foi pago por outra pessoa. O dono novo usa e muda de lugar à vontade, mas tirar não vira saldo
+// (senão vender a NFT para si mesmo renderia o saldo inicial de novo a cada troca). O que ele comprar daqui em diante devolve normalmente.
+export function herda(S) { undos.delete(S); /* e nada para desfazer: senão o dono novo receberia de volta o que o antigo gastou */ const l = a => a.reduce((o, v, i) => { if (v) o.push(i); return o; }, []); S.casa = { u: S.uid, r: l(S.road), c: l(S.canal) }; for (const d of S.deco) d.h = d.L || 1; delete S.racao; }
+// Ração: bicho que sai do mapa deixa anotado quanto tinha no pote, e o próximo do mesmo tipo chega com isso. Tirar e pôr de novo não enche o pote de graça.
+const pote = (S, d) => { if (!PETS[d.t]) return; const l = (S.racao ||= {})[d.t] ||= []; l.push(Math.max(0, d.f || 0)); if (l.length > PET_MAX) l.shift(); };
+const doPote = (S, t) => { const l = S.racao?.[t]; return l?.length ? l.pop() : PETS[t].max; };
 const tally = S => { S.st.mix = Math.max(S.st.mix || 0, mixes(S).length ? 1 : 0); S.st.set = Math.max(S.st.set || 0, sets(S).length); }; // para as missões
-const refund = S => { const g = G.prune(S); for (const d of g) spend(S, worth(d), 1); return g.length; };
+const refund = S => { const g = G.prune(S); for (const d of g) { spend(S, volta(S, d), 1); pote(S, d); } return g.length; };
 const escort = S => S.grubz.find(g => g.place === 'escolta' && g.here !== false);
 
 const OPS = {
@@ -64,7 +80,7 @@ const OPS = {
   build(S, { t, x, z }) { if (!has(B, t) || !int(x, 0, N) || !int(z, 0, N)) no('Prédio inválido'); const n = S.b.filter(b => b.t === t).length; if (n >= B[t].max) no('Limite atingido'); const why = G.whyBuilding(S, t, x, z); if (why) no(why); bill(S, buildCost(t, n)); const b = { id: S.uid++, t, x, z, r: G.facing(S, t, x, z), L: 1, acc: 0 }; S.b.push(b); stat(S, 'build'); return { b }; },
   place(S, { t, x, z, s }, now) {
     if (!has(D, t)) no('Peça inválida'); const f = fit(S, t, x, z, s); if (S.deco.length >= 2500) no('A cidade está cheia de cosméticos'); if (PETS[t] && S.deco.filter(d => PETS[d.t]).length >= PET_MAX) no(`Máximo de ${PET_MAX} bichos por ilha`); if (!afford(S, D[t].c)) no(D[t].c.grub ? 'Faltam recursos' : 'Acabou na mochila'); snap(S); spend(S, D[t].c);
-    const d = { id: S.uid++, t, x, z, s: f.s }; if (D[t].farm) { d.crop = 'cogu'; d.at = now; } if (PETS[t]) { d.f = PETS[t].max; d.pt = now + PACE.pet * 1000; stat(S, 'pet'); } S.deco.push(d); stat(S, 'deco'); tally(S); return { d };
+    const d = { id: S.uid++, t, x, z, s: f.s }; if (D[t].farm) { d.crop = 'cogu'; d.at = now; } if (PETS[t]) { d.f = doPote(S, t); d.pt = now + PACE.pet * 1000; stat(S, 'pet'); } S.deco.push(d); stat(S, 'deco'); tally(S); return { d };
   },
   move(S, { b: isB, id, x, z, s }) {
     if (isB) { const b = bld(S, id); if (!int(x, 0, N) || !int(z, 0, N)) no('Lugar inválido'); const why = G.whyBuilding(S, b.t, x, z, b.id); if (why) no(why); snap(S); b.x = x; b.z = z; b.r = G.facing(S, b.t, x, z); stat(S, 'move'); }
@@ -76,9 +92,9 @@ const OPS = {
     if (!['road', 'canal', 'erase'].includes(k) || !int(v, 1, 4) || !Array.isArray(path) || path.length > 200 || !path.every(p => Array.isArray(p) && int(p[0], 0, N - 1) && int(p[1], 0, N - 1)) || !int(id, 0, 1e9)) no('Traço inválido'); if (k === 'canal' && S.rank < VENOM[v].rank) no(`Exige ${TOX[VENOM[v].rank][1]}`);
     const ch = [], neu = []; let why = null;
     for (const [x, z] of path) { const i = G.id(x, z);
-      if (k === 'erase') { if (!G.open(S, x, z)) continue; const o = G.lotDeco(S, x, z) || S.deco.find(d => d.x === x && d.z === z); if (!o && !S.road[i] && !S.canal[i]) continue; snap(S, id); if (o) { S.deco = S.deco.filter(d => d !== o); spend(S, worth(o), 1); } else if (S.road[i]) { S.road[i] = 0; spend(S, ROAD_COST, 1); } else { spend(S, canalCost(S.canal[i]), 1); S.canal[i] = 0; } ch.push([x, z]); continue; }
+      if (k === 'erase') { if (!G.open(S, x, z)) continue; const o = G.lotDeco(S, x, z) || S.deco.find(d => d.x === x && d.z === z); if (!o && !S.road[i] && !S.canal[i]) continue; snap(S, id); const C = daCasa(S); if (o) { S.deco = S.deco.filter(d => d !== o); spend(S, volta(S, o), 1); pote(S, o); } else if (S.road[i]) { S.road[i] = 0; if (!gratis(C.r, i)) spend(S, ROAD_COST, 1); } else { const c = canalCost(S.canal[i]); S.canal[i] = 0; if (!gratis(C.c, i)) spend(S, c, 1); else if (C.v?.[i]) { spend(S, { grub: VENOM[C.v[i]].c }, 1); delete C.v[i]; } } ch.push([x, z]); continue; }
       const re = k === 'canal' && S.canal[i], w = k === 'road' ? G.whyRoad(S, x, z) : G.whyCanal(S, x, z, v), c = k === 'road' ? ROAD_COST : re ? { grub: VENOM[v].c } : canalCost(v);
-      if (w) { if (!w.startsWith('Já')) why = w; continue; } if (!afford(S, c)) { why = 'Faltam $GRUBZ ou Sucata'; break; } snap(S, id); spend(S, c); S[k][i] = k === 'road' ? 1 : v; ch.push([x, z]); if (!re) neu.push([x, z]); if (k === 'road') stat(S, 'road'); else if (v > 1) stat(S, 'venom'); }
+      if (w) { if (!w.startsWith('Já')) why = w; continue; } if (!afford(S, c)) { why = 'Faltam $GRUBZ ou Sucata'; break; } snap(S, id); spend(S, c); S[k][i] = k === 'road' ? 1 : v; ch.push([x, z]); const C = daCasa(S); if (!re) { neu.push([x, z]); gratis(k === 'road' ? C.r : C.c, i); /* acabou de ser paga: não é da casa */ } else if (C.c.includes(i)) (C.v ||= {})[i] = v; if (k === 'road') stat(S, 'road'); else if (v > 1) stat(S, 'venom'); }
     let gone = 0; if (ch.length) { gone = refund(S); if (k === 'canal') tally(S); const fl = G.flow(S); S.st.cascata = Math.max(S.st.cascata || 0, G.cascades(S, fl).length); S.canal0 ??= fresh().canal.reduce((a, b) => a + !!b, 0); S.st.canal = Math.max(S.st.canal || 0, S.canal.reduce((a, c, i) => a + (c && fl.dist[i] >= 0 ? 1 : 0), 0) - S.canal0); } return { ch, neu, why, gone };
   },
   // Relevo: up e down mexem um degrau, flat leva ao nível h. Prédio sobe inteiro, com o lote. Quem esbarra numa rampa tenta de novo depois dos vizinhos.
@@ -93,11 +109,15 @@ const OPS = {
   },
   undo(S) {
     const u = stack(S), s = u.at(-1); if (!s) no('Nada para desfazer'); for (const k in s.d) if ((S.res[k] || 0) - s.d[k] < 0) no('Você já gastou o que essa ação devolveu'); u.pop();
-    let bs; [S.road, S.canal, bs, S.deco, S.alt] = JSON.parse(s.s); for (const [i, x, z, r] of bs) { const b = S.b.find(b => b.id === i); if (b) Object.assign(b, { x, z, r }); } for (const k in s.d) S.res[k] = (S.res[k] || 0) - s.d[k];
+    // Volta o mapa, não o relógio: ração de bicho e canteiro continuam como estão agora. Senão desfazer devolveria a ração já comida.
+    // Bicho que volta ao mapa pega o pote que deixou ao sair; bicho que sai com o desfazer deixa o dele anotado.
+    const vivo = new Map(S.deco.map(d => [d.id, d])); let bs, deco; [S.road, S.canal, bs, deco, S.alt, S.casa] = JSON.parse(s.s);
+    S.deco = deco.map(d => { const v = vivo.get(d.id); if (v) { for (const k of ['f', 'pt', 'crop', 'at']) { if (k in v) d[k] = v[k]; else delete d[k]; } vivo.delete(d.id); } else if (PETS[d.t]) d.f = Math.min(d.f, doPote(S, d.t)); return d; }); for (const v of vivo.values()) pote(S, v);
+    for (const [i, x, z, r] of bs) { const b = S.b.find(b => b.id === i); if (b) Object.assign(b, { x, z, r }); } for (const k in s.d) S.res[k] = (S.res[k] || 0) - s.d[k];
   },
   // ---- ilha ----
   parcel(S, { i }) { if (S.parcels[i] !== 0 || !int(i, 0, PN * PN - 1)) no('Este terreno não é uma ruína'); bill(S, PARCEL_COST); S.parcels[i] = 1; stat(S, 'parcel'); },
-  land(S, { i, bio }) { if (!int(i, 0, PN * PN - 1) || !int(bio, 0, BIOME.length - 1)) no('Terreno inválido'); const why = G.whyLand(S, i); if (why) no(why); bill(S, G.landPrice(S)); S.canal0 ??= fresh().canal.reduce((a, b) => a + !!b, 0); S.canal0 += G.raise(S, i, bio); for (const d of G.prune(S)) pay(S, worth(d), 1); stat(S, 'land'); },
+  land(S, { i, bio }) { if (!int(i, 0, PN * PN - 1) || !int(bio, 0, BIOME.length - 1)) no('Terreno inválido'); const why = G.whyLand(S, i); if (why) no(why); bill(S, G.landPrice(S)); S.canal0 ??= fresh().canal.reduce((a, b) => a + !!b, 0); const C = daCasa(S), era = S.canal.slice(); S.canal0 += G.raise(S, i, bio); S.canal.forEach((v, j) => { if (v && !era[j]) C.c.push(j); }); for (const d of G.prune(S)) { pay(S, volta(S, d), 1); pote(S, d); } stat(S, 'land'); },
   // ---- segunda leva: misturas, fachadas, bichos, clima e pesca ----
   mix(S, { k }) { if (!has(MIX, k)) no('Mistura inválida'); if (S.mix.includes(k)) no('Já está no Caderno'); if (!mixes(S).some(m => m.k === k)) no('Junte os dois venenos primeiro'); S.mix.push(k); return { gain: add(S, mixPay(S.mix.length)) }; },
   skin(S, { id, f }) { const b = bld(S, id); if (f === null) { b.f = null; return { b }; } if (!has(SKINS, f)) no('Fachada inválida'); if (f === 'lenda' && (b.t !== 'sede' || !S.lenda && S.no !== undefined)) no('Só na Sede de um BlowFly lendário'); if (!b.fs?.includes(f)) { bill(S, SKINS[f].c); (b.fs ||= []).push(f); stat(S, 'fachada'); } b.f = f; return { b }; },
@@ -143,18 +163,32 @@ const OPS = {
   muta(S, { id }) { if (!ralo.escolhe(S.ralo, id)) no('Mutação inválida'); },
   // Vitória: precisa de um voo aberto, tempo possível e fôlego. O combate em si acontece no navegador.
   won(S, { stars, med }, now) {
-    const o = S.fly?.k ? S.fly : no('Nenhum voo aberto'), f = flight(o.k), el = (now - o.at) / 1000; if (el < f.min) no('Voo rápido demais'); S.fly = null; S.tent = null; if (el > f.time * (f.ralo ? 1.5 : 1) + 90) no('Este voo já venceu');
-    if (f.ralo) { let g = ralo.raloPay(f.ralo), k = escort(S)?.role === 0 ? 1.25 : 1, low = false; if (f.ralo.i === ralo.FUNDO) { if (S.folego.n > 0) S.folego.n--; else { k *= .25; low = true; } } for (const r in g) if (r !== 'perola') g[r] = Math.max(1, Math.round(g[r] * k)); const e = ralo.desce(S.ralo, f.ralo); if (e.fim !== undefined) { g.perola = (g.perola || 0) + 3; if (e.peca) g['i_' + e.peca] = 1; } stat(S, 'ralo'); return { gain: add(S, g), low, ralo: e }; }
+    const o = S.fly?.k ? S.fly : no('Nenhum voo aberto'), f = flight(o.k), el = (now - o.at) / 1000; if (el < voaMin(f)) no('Voo rápido demais'); S.fly = null; S.tent = null; if (el > f.time * (f.ralo ? 1.5 : 1) + FOLGA) no('Este voo já venceu');
+    if (f.ralo) {
+      // Andar que já pagou nesta descida (quem cai volta ao abrigo e desce de novo) e o Sem Fundo são repetição: entram no teto do dia.
+      let g = ralo.raloPay(f.ralo), k = escort(S)?.role === 0 ? 1.25 : 1, low = false; const R = S.ralo, fundo = f.ralo.i === ralo.FUNDO, pago = R.pg?.[0] === f.ralo.i && f.ralo.a < R.pg[1];
+      if ((fundo || pago) && !repete(S, now)) { g = {}; low = true; } else if (fundo) { if (S.folego.n > 0) S.folego.n--; else { k *= .25; low = true; } } else if (!pago) R.pg = [f.ralo.i, f.ralo.a + 1];
+      for (const r in g) if (r !== 'perola') g[r] = Math.max(1, Math.round(g[r] * k)); const e = ralo.desce(S.ralo, f.ralo); if (e.fim !== undefined) { g.perola = (g.perola || 0) + 3; if (e.peca) g['i_' + e.peca] = 1; } stat(S, 'ralo'); return { gain: add(S, g), low, ralo: e }; }
     if (o.k === 'mare') { const g = repel(S, now) || no('A criatura já tinha ido embora'); stat(S, 'mare'); return { gain: add(S, g) }; }
-    const st = int(stars, 1, 3) ? stars : 1, i = f.camp, L = f.hard ? S.pes ||= [] : S.camp, first = i !== undefined && i === L.length; let g, k = 1;
+    // A 3ª estrela pede 30% do prazo sobrando e o desafio Relâmpago pede 60% (fly.js e campaign.js). Isso o relógio do servidor confere, com a mesma folga de 90 s do prazo do voo.
+    const st = Math.min(int(stars, 1, 3) ? stars : 1, el <= f.time * .7 + FOLGA ? 3 : 2), i = f.camp, L = f.hard ? S.pes ||= [] : S.camp, first = i !== undefined && i === L.length; let g, k = 1; if (f.des === 'rapido' && el > f.time * .4 + FOLGA) med = 0;
     if (f.day !== undefined) { if (S.dia?.d !== f.day) S.dia = { d: f.day, l: [] }; S.dia.l.push(f.j); stat(S, 'dia'); g = dailyPay(G.hqLevel(S), f.j); }
     else
-    if (first) { g = campPay(i); if (f.hard) { for (const r in g) if (r.startsWith('i_')) delete g[r]; g.perola = i % 10 === 9 ? 3 : 1; } stat(S, 'camp'); } else { g = i === undefined ? f.pay() : Object.fromEntries(Object.entries(campPay(i)).filter(([r]) => !r.startsWith('i_')).map(([r, v]) => [r, Math.ceil(v * .3)])); if (S.folego.n > 0) S.folego.n--; else k = .25; if (i === undefined) stat(S, o.k); }
+    if (first) { g = campPay(i); if (f.hard) { for (const r in g) if (r.startsWith('i_')) delete g[r]; g.perola = i % 10 === 9 ? 3 : 1; } stat(S, 'camp'); } else { g = i === undefined ? f.pay() : Object.fromEntries(Object.entries(campPay(i)).filter(([r]) => !r.startsWith('i_')).map(([r, v]) => [r, Math.ceil(v * .3)])); if (!repete(S, now)) { g = {}; k = .25; } else if (S.folego.n > 0) S.folego.n--; else k = .25; if (i === undefined) stat(S, o.k); }
     if (i !== undefined) { if (st === 3 && (L[i] || 0) < 3) g.perola = (g.perola || 0) + 1; L[i] = Math.max(L[i] || 0, st); }
     if (escort(S)?.role === 0) k *= 1.25; for (const r in g) if (!r.startsWith('i_') && r !== 'perola') g[r] = Math.max(1, Math.round(g[r] * k));
     let des = 0; if (med && f.des && !(S.med ||= []).includes(i)) { S.med.push(i); des = 1; for (const [r, v] of Object.entries(desPay(i))) g[r] = (g[r] || 0) + v; if (S.med.filter(q => (q / 10 | 0) === (i / 10 | 0)).length === 10) { des = 2; g.perola = (g.perola || 0) + 3; } stat(S, 'des'); } return { gain: add(S, g), low: k < .5, first, camp: i, des };
   },
 };
+// O servidor não vê o combate. O que ele pode conferir é o relógio e a conta do dia.
+// Tempo: nenhum voo acaba em menos de 3% do prazo dele, nem em menos de 4 s por ato. Medido com o piloto automático de test/piloto.js, cidade no nível 10,
+// sem tomar dano e, no Ralo, com todas as mutações: em 441 voos, o mais rápido levou 4,5% do prazo (20 s de 446) e a metade levou 15%.
+// Um piso de 10% recusaria 52 dessas vitórias; o de 3% só as 2 que o mínimo por ato já recusava por 1 s (c11 e entrega, em tempo de jogo; o relógio
+// do servidor ainda conta a decolagem). Quem segura o abuso é o teto, não o relógio.
+// Teto: só os primeiros REPETE voos repetidos do dia pagam; depois disso valem as estrelas e nada mais. FOLGA: segundos de tolerância para abertura, cena e rede.
+export const VOO_MIN = .03, REPETE = 40, FOLGA = 90;
+export const voaMin = f => Math.max(f.min, Math.ceil(f.time * VOO_MIN));
+function repete(S, now) { if (S.antes) return true; /* demonstração sem carteira: sem limite, e o saldo lá é de mentira (farto.js) */ const d = Math.floor(now / DAY); if (S.rep?.d !== d) S.rep = { d, n: 0 }; if (S.rep.n >= REPETE) return false; S.rep.n++; return true; }
 // Voo perdido ou abandonado. No Ralo custa uma casca. Duas derrotas seguidas na mesma missão chamam a ajuda do Ranço (fly.js).
 function largou(S, quit) { const k = S.fly.k; S.fly = null; if (!quit) S.tent = { k, n: S.tent?.k === k ? S.tent.n + 1 : 1 }; return typeof k === 'string' && k[0] === 'r' && S.ralo ? { queda: ralo.cai(S.ralo) } : {}; }
 const cave = S => S.sub || no(`Exige Sede nível ${sub.SEDE_SUB}`);
@@ -169,4 +203,4 @@ export function cityAct(S, op, args, now) {
 }
 // Impressão digital do mapa: se a do navegador e a do servidor forem iguais, não é preciso mandar o mapa inteiro.
 export function mapHash(S) { let h = 2166136261; const m = v => { h = Math.imul(h ^ v, 16777619); }; for (const a of [S.road, S.canal, S.parcels, S.bio, G.alts(S)]) for (const v of a) m(v + 1); for (const d of S.deco) { m(d.id); m(d.x * 64 + d.z); m(d.s * 8 + (d.L || 1)); if (d.tx) m(d.tx[0] * 16 + d.tx[1] + 1); } for (const b of S.b) { m(b.id); m(b.x * 64 + b.z); m(b.r); } return h >>> 0; }
-export function light(S) { const { road, canal, alt, deco, parcels, bio, grubz, hive, vila, vizi, ...o } = S; return o; }
+export function light(S) { const { road, canal, alt, deco, parcels, bio, grubz, hive, vila, vizi, casa, ...o } = S; return o; }

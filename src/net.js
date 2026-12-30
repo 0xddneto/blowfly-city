@@ -27,7 +27,7 @@ export async function init(changed) {
 // No celular, o caminho mais simples é abrir o jogo dentro do navegador da própria carteira. Exige o endereço público, com HTTPS.
 export function deepLinks() { if (location.protocol !== 'https:' || !matchMedia('(pointer:coarse)').matches) return []; const u = location.host + location.pathname, f = encodeURIComponent(location.origin + location.pathname); return [['MetaMask', 'https://metamask.app.link/dapp/' + u], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + f], ['Base (Coinbase)', 'https://go.cb-w.com/dapp?cb_url=' + f]]; }
 let wcLib; const loadWc = () => wcLib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wc.js'; s.onload = () => ok(window.BFWC); s.onerror = () => { wcLib = null; no(new Error('O WalletConnect não carregou')); }; document.head.append(s); });
-export async function loginWc(show) { const provider = await (await loadWc()).connect(net.cfg.wc, show); return enter({ provider, name: 'WalletConnect' }); }
+export async function loginWc(show, vivo = () => true) { const provider = await (await loadWc()).connect(net.cfg.wc, show); if (!vivo()) { provider.disconnect?.().catch(() => { }); throw new Error('A conexão foi cancelada.'); } return enter({ provider, name: 'WalletConnect' }); }
 const hex = s => '0x' + Array.from(new TextEncoder().encode(s), b => b.toString(16).padStart(2, '0')).join('');
 export const login = i => enter(net.wallets[i]);
 async function enter(w) {
